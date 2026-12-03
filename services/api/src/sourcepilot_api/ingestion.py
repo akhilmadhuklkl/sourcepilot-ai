@@ -3,6 +3,7 @@ import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+
 @dataclass(frozen=True)
 class PageText:
     page_number: int
