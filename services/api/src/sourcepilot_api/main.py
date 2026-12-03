@@ -13,6 +13,7 @@ from sourcepilot_api.vector_store import VectorStore
 MAX_FILE_SIZE = 50 * 1024 * 1024
 UPLOAD_DIR = Path("data/uploads")
 INDEX_DIR = Path("data/index")
+DOCUMENTS_FILE = Path("data/documents.json")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="SourcePilot AI API", version="0.1.0")
@@ -24,6 +25,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 vector_store = VectorStore()
+
+
+def read_documents() -> list[dict]:
+    if not DOCUMENTS_FILE.exists():
+        return []
+    return json.loads(DOCUMENTS_FILE.read_text(encoding="utf-8"))
+
+
+def write_documents(documents: list[dict]) -> None:
+    DOCUMENTS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    DOCUMENTS_FILE.write_text(json.dumps(documents, indent=2), encoding="utf-8")
 
 
 class IndexRequest(BaseModel):
@@ -69,10 +81,25 @@ async def upload_document(file: UploadFile = File(...)) -> dict:  # noqa: B008
         destination.unlink(missing_ok=True)
         raise HTTPException(status_code=422, detail="The PDF could not be read.") from error
 
+    filename = file.filename or "untitled.pdf"
+    document = {
+        "id": document_id,
+        "filename": filename,
+        "status": "ready",
+        "page_count": len(pages),
+        "chunk_count": len(chunks),
+    }
+    try:
+        document["chunk_count"] = vector_store.index_chunks(document_id, filename, chunks)
+        document["status"] = "indexed"
+    except Exception:  # noqa: BLE001
+        document["status"] = "ready"
+    write_documents([document, *read_documents()])
+
     return {
         "id": document_id,
-        "filename": file.filename or "untitled.pdf",
-        "status": "ready",
+        "filename": filename,
+        "status": document["status"],
         "page_count": len(pages),
         "pages": pages,
         "chunk_count": len(chunks),
@@ -81,6 +108,11 @@ async def upload_document(file: UploadFile = File(...)) -> dict:  # noqa: B008
             for chunk in chunks[:3]
         ],
     }
+
+
+@app.get("/documents")
+def list_documents() -> dict:
+    return {"documents": read_documents()}
 
 
 @app.post("/documents/{document_id}/index")
