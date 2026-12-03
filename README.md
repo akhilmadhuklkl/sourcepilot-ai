@@ -11,7 +11,7 @@ SourcePilot AI is a citation-first document Q&A workspace. It will let users upl
 - Web: Next.js, TypeScript, Tailwind CSS, shadcn/ui
 - API: FastAPI, Python, Pydantic
 - Retrieval: LlamaIndex, Qdrant, PostgreSQL
-- Documents: PyMuPDF and Unstructured
+- Documents: pypdf and Unstructured
 - AI: Vercel AI SDK with configurable model providers
 
 ## Features

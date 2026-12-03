@@ -19,16 +19,15 @@ class TextChunk:
 
 
 def extract_pages(pdf_bytes: bytes) -> list[PageText]:
-    import fitz
+    from io import BytesIO
 
-    document = fitz.open(stream=pdf_bytes, filetype="pdf")
+    from pypdf import PdfReader
+
+    document = PdfReader(BytesIO(pdf_bytes))
     pages: list[PageText] = []
-    try:
-        for index, page in enumerate(document):
-            cleaned = re.sub(r"\s+", " ", page.get_text()).strip()
-            pages.append(PageText(page_number=index + 1, text=cleaned))
-    finally:
-        document.close()
+    for index, page in enumerate(document.pages):
+        cleaned = re.sub(r"\s+", " ", page.extract_text() or "").strip()
+        pages.append(PageText(page_number=index + 1, text=cleaned))
     return pages
 
 
