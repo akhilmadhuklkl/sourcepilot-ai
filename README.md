@@ -1,5 +1,7 @@
 # SourcePilot AI
 
+![CI](https://github.com/akhilmadhuklkl/sourcepilot-ai/actions/workflows/ci.yml/badge.svg)
+
 Ask your documents. Verify every answer.
 
 SourcePilot AI is a citation-first document Q&A workspace. It will let users upload PDFs, ask questions, inspect the evidence behind each answer, and receive a clear refusal when the documents do not contain enough information.
