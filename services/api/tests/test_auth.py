@@ -1,3 +1,6 @@
+import pytest
+from fastapi import HTTPException
+
 from sourcepilot_api.auth import (
     create_access_token,
     decode_access_token,
@@ -19,9 +22,6 @@ def test_auth_can_be_enabled(monkeypatch) -> None:
     monkeypatch.setenv("AUTH_REQUIRED", "true")
     token = create_access_token("user-1", "user@example.com")
     assert require_user("Bearer " + token)["sub"] == "user-1"
-import pytest
-from fastapi import HTTPException
-
 
 
 @pytest.mark.parametrize("header", [None, "Basic abc", "Bearer invalid-token"])
