@@ -16,6 +16,7 @@ from sourcepilot_api.auth import (
     verify_password,
 )
 from sourcepilot_api.database import SessionLocal, create_tables
+from sourcepilot_api.diagnostics import system_status
 from sourcepilot_api.evaluation import EvaluationCase, score_case, summarize_scores
 from sourcepilot_api.ingestion import TextChunk, chunk_pages, extract_pages, save_manifest
 from sourcepilot_api.observability import metrics, observe_request
@@ -146,6 +147,11 @@ def readiness() -> dict[str, str]:
     if database_enabled():
         create_tables()
     return {"status": "ready", "persistence": "sqlalchemy" if database_enabled() else "json"}
+
+
+@app.get("/system/status")
+def system_status_endpoint() -> dict:
+    return system_status()
 
 
 @app.get("/metrics")
