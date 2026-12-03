@@ -1,6 +1,7 @@
 import { ArrowUpRight, FolderOpen, Plus, Search, ShieldCheck } from "lucide-react";
 import { DocumentRoom } from "./components/document-room";
 import { QuestionSearch } from "./components/question-search";
+import { AuthPanel } from "./components/auth-panel";
 
 export default function Home() {
   return (
@@ -16,7 +17,7 @@ export default function Home() {
       </aside>
 
       <section className="content" id="workspace">
-        <header className="topbar"><div><p className="eyebrow">RESEARCH WORKSPACE</p><h1>Good morning, Akhil</h1></div><button className="ghost-button"><Plus size={16} /> New collection</button></header>
+        <header className="topbar"><div><p className="eyebrow">RESEARCH WORKSPACE</p><h1>Good morning, Akhil</h1></div><div className="top-actions"><AuthPanel /><button className="ghost-button"><Plus size={16} /> New collection</button></div></header>
         <section className="hero-card"><div><span className="pill">Evidence-first answers</span><h2>Ask your documents.<br /><em>Verify every answer.</em></h2><p>Upload your source material and explore grounded answers with page-level citations.</p></div><div className="hero-orbit"><span>PDF</span><span>⌁</span><span>AI</span></div></section>
 
         <div className="section-heading"><div><p className="eyebrow">YOUR SOURCES</p><h2>Document room</h2></div><button className="text-button">View all <ArrowUpRight size={15} /></button></div>

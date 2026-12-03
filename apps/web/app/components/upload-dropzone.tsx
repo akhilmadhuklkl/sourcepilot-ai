@@ -2,6 +2,7 @@
 
 import { ChangeEvent, useRef, useState } from "react";
 import { CheckCircle2, FileUp, Loader2, Plus, TriangleAlert } from "lucide-react";
+import { getAuthHeaders } from "../lib/auth-client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001";
 
@@ -25,7 +26,7 @@ export function UploadDropzone({ onUploaded }: { onUploaded?: () => void }) {
     formData.append("file", file);
 
     try {
-      const response = await fetch(`${API_URL}/documents/upload`, { method: "POST", body: formData });
+      const response = await fetch(`${API_URL}/documents/upload`, { method: "POST", headers: getAuthHeaders(), body: formData });
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail ?? "Upload failed");
       setState("success");

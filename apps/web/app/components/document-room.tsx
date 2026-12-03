@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowUpRight, FileText } from "lucide-react";
 import { UploadDropzone } from "./upload-dropzone";
+import { getAuthHeaders } from "../lib/auth-client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001";
 type Document = { id: string; filename: string; page_count: number; chunk_count: number; status: string };
@@ -11,7 +12,7 @@ export function DocumentRoom() {
   const [documents, setDocuments] = useState<Document[]>([]);
   const load = useCallback(async () => {
     try {
-      const response = await fetch(`${API_URL}/documents`, { cache: "no-store" });
+      const response = await fetch(`${API_URL}/documents`, { cache: "no-store", headers: getAuthHeaders() });
       if (response.ok) setDocuments((await response.json()).documents ?? []);
     } catch { /* API may still be starting. */ }
   }, []);

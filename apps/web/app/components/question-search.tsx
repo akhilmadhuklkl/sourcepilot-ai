@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { ArrowUpRight, ExternalLink, Loader2, X } from "lucide-react";
+import { getAuthHeaders } from "../lib/auth-client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001";
 
@@ -21,7 +22,7 @@ export function QuestionSearch() {
     try {
       const response = await fetch(`${API_URL}/answer`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
         body: JSON.stringify({ question, limit: 3 }),
       });
       const data = await response.json();
