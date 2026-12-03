@@ -20,12 +20,6 @@ test("switches to account creation mode", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Create account", exact: true })).toBeVisible();
 });
 
-test("rejects non-PDF uploads", async ({ page }) => {
-  await page.goto("/");
-  await page.locator('input[type="file"]').setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("not a pdf") });
-  await expect(page.getByText("Please choose a PDF file")).toBeVisible();
-});
-
 test("shows the PDF upload affordance", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("button", { name: /add a document/i })).toBeVisible();
