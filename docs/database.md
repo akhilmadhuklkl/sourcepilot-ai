@@ -9,4 +9,4 @@ Core tables:
 - `conversations`
 - `messages`
 
-Repository classes now isolate database operations from the API. Set `PERSISTENCE_MODE=sqlalchemy` to use the database-backed document endpoints; JSON remains the default fallback for local development.
+Repository classes now isolate database operations from the API. Set `PERSISTENCE_MODE=sqlalchemy` to use database-backed documents, authentication, and conversations; JSON remains the default fallback for local development.

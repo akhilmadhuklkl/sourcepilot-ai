@@ -18,7 +18,7 @@ from sourcepilot_api.auth import (
 from sourcepilot_api.database import SessionLocal, create_tables
 from sourcepilot_api.evaluation import EvaluationCase, score_case, summarize_scores
 from sourcepilot_api.ingestion import TextChunk, chunk_pages, extract_pages, save_manifest
-from sourcepilot_api.repositories import DocumentRepository
+from sourcepilot_api.repositories import ConversationRepository, DocumentRepository, UserRepository
 from sourcepilot_api.vector_store import VectorStore
 
 MAX_FILE_SIZE = 50 * 1024 * 1024
@@ -133,12 +133,25 @@ def health() -> dict[str, str]:
 
 @app.get("/conversations")
 def list_conversations(user: dict = Depends(require_user)) -> dict:  # noqa: B008
+    if database_enabled():
+        create_tables()
+        with SessionLocal() as session:
+            conversations = ConversationRepository(session).list_for_workspace(DEFAULT_WORKSPACE)
+        return {"conversations": [{"id": item.id, "title": item.title, "updated_at": item.updated_at.isoformat(), "message_count": len(item.messages)} for item in conversations]}
     return {"conversations": [{key: item[key] for key in ("id", "title", "updated_at", "message_count")} for item in read_conversations()]}
 
 
 @app.post("/auth/register")
 def register(request: AuthRequest) -> dict:
     email = request.email.lower().strip()
+    if database_enabled():
+        create_tables()
+        with SessionLocal() as session:
+            repository = UserRepository(session)
+            if repository.find_by_email(email):
+                raise HTTPException(status_code=409, detail="An account with this email already exists.")
+            user = repository.create(email, hash_password(request.password))
+        return {"access_token": create_access_token(user.id, email), "token_type": "bearer"}
     users = read_users()
     if any(user["email"] == email for user in users):
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
@@ -150,6 +163,13 @@ def register(request: AuthRequest) -> dict:
 @app.post("/auth/login")
 def login(request: AuthRequest) -> dict:
     email = request.email.lower().strip()
+    if database_enabled():
+        create_tables()
+        with SessionLocal() as session:
+            user = UserRepository(session).find_by_email(email)
+        if not user or not verify_password(request.password, user.password_hash):
+            raise HTTPException(status_code=401, detail="Invalid email or password.")
+        return {"access_token": create_access_token(user.id, email), "token_type": "bearer"}
     user = next((item for item in read_users() if item["email"] == email), None)
     if not user or not verify_password(request.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
@@ -271,6 +291,16 @@ def answer_question(request: AnswerRequest, user: dict = Depends(require_user)) 
     except Exception as error:
         raise HTTPException(status_code=503, detail="Vector database is unavailable.") from error
     result = {"question": request.question, **generate_answer(request.question, evidence), "evidence": evidence}
+    if database_enabled():
+        create_tables()
+        with SessionLocal() as session:
+            repository = ConversationRepository(session)
+            conversation = next((item for item in repository.list_for_workspace(DEFAULT_WORKSPACE) if item.id == request.conversation_id), None) if request.conversation_id else None
+            if conversation is None:
+                conversation = repository.create(DEFAULT_WORKSPACE, request.question[:60])
+            repository.add_message(conversation, request.question, result["answer"])
+        result["conversation_id"] = conversation.id
+        return result
     conversations = read_conversations()
     conversation_id = request.conversation_id or str(uuid4())
     conversation = next((item for item in conversations if item["id"] == conversation_id), None)
