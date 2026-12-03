@@ -1,4 +1,8 @@
-from sourcepilot_api.ingestion import PageText, chunk_pages
+from io import BytesIO
+
+from pypdf import PdfWriter
+
+from sourcepilot_api.ingestion import PageText, chunk_pages, extract_pages
 
 
 def test_chunking_preserves_page_metadata_and_overlap() -> None:
@@ -12,3 +16,12 @@ def test_chunking_preserves_page_metadata_and_overlap() -> None:
 
 def test_empty_pages_are_skipped() -> None:
     assert chunk_pages([PageText(page_number=1, text="")]) == []
+
+
+def test_real_pdf_extraction_works_without_native_dll() -> None:
+    output = BytesIO()
+    writer = PdfWriter()
+    writer.add_blank_page(width=612, height=792)
+    writer.write(output)
+    pages = extract_pages(output.getvalue())
+    assert len(pages) == 1
