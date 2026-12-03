@@ -1,5 +1,7 @@
 import os
 
+from sourcepilot_api.security import sanitize_evidence
+
 REFUSAL = "I don't know based on the uploaded documents."
 
 
@@ -24,7 +26,7 @@ def generate_answer(question: str, evidence: list[dict]) -> dict:
     from openai import OpenAI
 
     context = "\n\n".join(
-        f"[{index + 1}] {item.get('filename')} page {item.get('page_number')}: {item.get('text')}"
+        f"[{index + 1}] {item.get('filename')} page {item.get('page_number')}: {sanitize_evidence(str(item.get('text', '')))}"
         for index, item in enumerate(strong_evidence)
     )
     response = OpenAI(api_key=api_key).chat.completions.create(

@@ -20,6 +20,7 @@ from sourcepilot_api.evaluation import EvaluationCase, score_case, summarize_sco
 from sourcepilot_api.ingestion import TextChunk, chunk_pages, extract_pages, save_manifest
 from sourcepilot_api.observability import metrics, observe_request
 from sourcepilot_api.repositories import ConversationRepository, DocumentRepository, UserRepository
+from sourcepilot_api.security import allow_request, is_pdf_signature, safe_filename
 from sourcepilot_api.vector_store import VectorStore
 
 MAX_FILE_SIZE = 50 * 1024 * 1024
@@ -204,12 +205,16 @@ def me(user: dict = Depends(current_user)) -> dict:  # noqa: B008
 
 @app.post("/documents/upload")
 async def upload_document(file: UploadFile = File(...), x_workspace_id: str | None = Header(default=None), user: dict = Depends(require_user)) -> dict:  # noqa: B008
+    if not allow_request(user["sub"]):
+        raise HTTPException(status_code=429, detail="Upload rate limit exceeded.")
     if file.content_type != "application/pdf":
         raise HTTPException(status_code=415, detail="Only PDF files are supported.")
 
     content = await file.read(MAX_FILE_SIZE + 1)
     if len(content) > MAX_FILE_SIZE:
         raise HTTPException(status_code=413, detail="PDF must be smaller than 50 MB.")
+    if not is_pdf_signature(content):
+        raise HTTPException(status_code=415, detail="The uploaded file is not a valid PDF.")
 
     document_id = str(uuid4())
     destination = UPLOAD_DIR / f"{document_id}.pdf"
@@ -227,7 +232,7 @@ async def upload_document(file: UploadFile = File(...), x_workspace_id: str | No
         destination.unlink(missing_ok=True)
         raise HTTPException(status_code=422, detail="The PDF could not be read.") from error
 
-    filename = file.filename or "untitled.pdf"
+    filename = safe_filename(file.filename or "untitled.pdf")
     workspace_id = workspace_from_header(x_workspace_id)
     document = {
         "id": document_id,
