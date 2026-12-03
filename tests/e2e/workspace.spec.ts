@@ -19,3 +19,8 @@ test("shows the PDF upload affordance", async ({ page }) => {
   await expect(page.getByRole("button", { name: /add a document/i })).toBeVisible();
   await expect(page.getByText("PDF up to 50 MB")).toBeVisible();
 });
+
+test("shows backend service status", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText(/services online|checking services|backend offline/i)).toBeVisible();
+});
