@@ -1,5 +1,8 @@
 import os
 from dataclasses import asdict
+from uuid import NAMESPACE_URL, uuid5
+
+import httpx
 
 from sourcepilot_api.embeddings import EmbeddingService
 from sourcepilot_api.ingestion import TextChunk
@@ -7,46 +10,30 @@ from sourcepilot_api.ingestion import TextChunk
 
 class VectorStore:
     def __init__(self, collection_name: str = "sourcepilot_chunks_gemini") -> None:
-        from qdrant_client import QdrantClient
-
         self.collection_name = collection_name
         self.embeddings = EmbeddingService()
-        self.client = QdrantClient(url=os.getenv("QDRANT_URL", "http://localhost:6333"))
+        self.base_url = os.getenv("QDRANT_URL", "http://localhost:6333").rstrip("/")
 
     def ensure_collection(self) -> None:
-        from qdrant_client import models
-
-        collections = {item.name for item in self.client.get_collections().collections}
-        if self.collection_name not in collections:
-            self.client.create_collection(
-                collection_name=self.collection_name,
-                vectors_config=models.VectorParams(
-                    size=self.embeddings.dimensions, distance=models.Distance.COSINE
-                ),
-            )
+        response = httpx.get(f"{self.base_url}/collections/{self.collection_name}", timeout=10)
+        if response.status_code == 200:
+            return
+        if response.status_code != 404:
+            response.raise_for_status()
+        created = httpx.put(f"{self.base_url}/collections/{self.collection_name}", json={"vectors": {"size": self.embeddings.dimensions, "distance": "Cosine"}}, timeout=10)
+        created.raise_for_status()
 
     def index_chunks(self, document_id: str, filename: str, chunks: list[TextChunk]) -> int:
-        from qdrant_client import models
-
         embedded_chunks = [(chunk, self.embeddings.embed(chunk.text)) for chunk in chunks]
         self.ensure_collection()
-        points = [
-            models.PointStruct(
-                id=f"{document_id}:{chunk.chunk_index}",
-                vector=vector,
-                payload={"document_id": document_id, "filename": filename, **asdict(chunk)},
-            )
-            for chunk, vector in embedded_chunks
-        ]
+        points = [{"id": str(uuid5(NAMESPACE_URL, f"{document_id}:{chunk.chunk_index}")), "vector": vector, "payload": {"document_id": document_id, "filename": filename, **asdict(chunk)}} for chunk, vector in embedded_chunks]
         if points:
-            self.client.upsert(collection_name=self.collection_name, points=points)
+            response = httpx.put(f"{self.base_url}/collections/{self.collection_name}/points", json={"points": points}, timeout=30)
+            response.raise_for_status()
         return len(points)
 
     def search(self, question: str, limit: int = 5) -> list[dict]:
-        hits = self.client.query_points(
-            collection_name=self.collection_name,
-            query=self.embeddings.embed(question),
-            limit=limit,
-            with_payload=True,
-        ).points
-        return [{"score": hit.score, **(hit.payload or {})} for hit in hits]
+        self.ensure_collection()
+        response = httpx.post(f"{self.base_url}/collections/{self.collection_name}/points/query", json={"query": self.embeddings.embed(question), "limit": limit, "with_payload": True}, timeout=30)
+        response.raise_for_status()
+        return [{"score": hit.get("score", 0), **(hit.get("payload") or {})} for hit in response.json().get("result", {}).get("points", [])]
