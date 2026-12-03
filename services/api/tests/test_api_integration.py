@@ -80,3 +80,22 @@ def test_upload_rejects_malformed_pdf() -> None:
     )
     assert result.status_code == 422
     assert "could not be read" in result.json()["detail"]
+
+
+def test_answer_endpoint_returns_grounding_contract(monkeypatch) -> None:
+    class FakeStore:
+        def search(self, question: str, limit: int) -> list[dict]:
+            assert question == "What is the policy?"
+            assert limit == 3
+            return [{"filename": "policy.pdf", "page_number": 2, "text": "The policy is clear.", "score": 0.9}]
+
+    monkeypatch.setattr(main, "get_vector_store", lambda: FakeStore())
+    monkeypatch.setattr(main, "generate_answer", lambda question, evidence: {"answer": "The policy is clear.", "grounded": True, "citations": [{"filename": "policy.pdf", "page_number": 2}], "mode": "llm"})
+    result = TestClient(main.app).post("/answer", json={"question": "What is the policy?", "limit": 3})
+    assert result.status_code == 200
+    payload = result.json()
+    assert payload["answer"] == "The policy is clear."
+    assert payload["grounded"] is True
+    assert payload["mode"] == "llm"
+    assert payload["citations"][0]["page_number"] == 2
+    assert payload["evidence"][0]["filename"] == "policy.pdf"
