@@ -24,6 +24,16 @@ def test_register_login_and_current_user(monkeypatch, tmp_path: Path) -> None:
     assert logged_in.status_code == 200
 
 
+def test_login_rejects_wrong_password(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(main, "USERS_FILE", tmp_path / "users.json")
+    client = TestClient(main.app)
+    credentials = {"email": "secure@example.com", "password": "strong-password"}
+    assert client.post("/auth/register", json=credentials).status_code == 200
+    rejected = client.post("/auth/login", json={"email": credentials["email"], "password": "wrong-password"})
+    assert rejected.status_code == 401
+    assert "Invalid email or password" in rejected.json()["detail"]
+
+
 def test_workspace_document_listing_is_isolated(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setattr(main, "DOCUMENTS_FILE", tmp_path / "documents.json")
     main.write_documents([
