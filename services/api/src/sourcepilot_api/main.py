@@ -6,6 +6,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from sourcepilot_api.answering import generate_answer
 from sourcepilot_api.ingestion import TextChunk, chunk_pages, extract_pages, save_manifest
 from sourcepilot_api.vector_store import VectorStore
 
@@ -32,6 +33,10 @@ class IndexRequest(BaseModel):
 class SearchRequest(BaseModel):
     question: str = Field(min_length=2, max_length=1000)
     limit: int = Field(default=5, ge=1, le=20)
+
+
+class AnswerRequest(SearchRequest):
+    pass
 
 
 @app.get("/health")
@@ -99,3 +104,12 @@ def search_documents(request: SearchRequest) -> dict:
     except Exception as error:
         raise HTTPException(status_code=503, detail="Vector database is unavailable.") from error
     return {"question": request.question, "results": results}
+
+
+@app.post("/answer")
+def answer_question(request: AnswerRequest) -> dict:
+    try:
+        evidence = vector_store.search(request.question, request.limit)
+    except Exception as error:
+        raise HTTPException(status_code=503, detail="Vector database is unavailable.") from error
+    return {"question": request.question, **generate_answer(request.question, evidence), "evidence": evidence}
