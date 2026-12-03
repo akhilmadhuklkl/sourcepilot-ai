@@ -52,6 +52,11 @@ def database_enabled() -> bool:
     return os.getenv("PERSISTENCE_MODE", "json").lower() == "sqlalchemy"
 
 
+def validate_runtime_config() -> None:
+    if os.getenv("APP_ENV", "development").lower() == "production" and not database_enabled():
+        raise RuntimeError("Production requires PERSISTENCE_MODE=sqlalchemy.")
+
+
 def read_documents() -> list[dict]:
     if not DOCUMENTS_FILE.exists():
         return []
@@ -128,7 +133,16 @@ def workspace_from_header(x_workspace_id: str | None) -> str:
 
 @app.get("/health")
 def health() -> dict[str, str]:
+    validate_runtime_config()
     return {"status": "ok", "service": "sourcepilot-api"}
+
+
+@app.get("/ready")
+def readiness() -> dict[str, str]:
+    validate_runtime_config()
+    if database_enabled():
+        create_tables()
+    return {"status": "ready", "persistence": "sqlalchemy" if database_enabled() else "json"}
 
 
 @app.get("/conversations")
