@@ -10,6 +10,17 @@ export function EvaluationCockpit() {
   const [metrics, setMetrics] = useState<Metrics>({ cases: 0, hit: 0, relevance: 0, citations: 0 });
 
   useEffect(() => {
+    const recordAnswer = (event: Event) => {
+      const data = (event as CustomEvent<Record<string, unknown>>).detail;
+      setMetrics((current) => {
+        const cases = current.cases + 1;
+        const hasEvidence = Array.isArray(data.evidence) && data.evidence.length > 0;
+        const isRelevant = data.grounded === true && data.answer && !String(data.answer).startsWith("I don't know");
+        const hasCitation = Array.isArray(data.citations) && data.citations.length > 0;
+        return { cases, hit: (current.hit * current.cases + Number(hasEvidence)) / cases, relevance: (current.relevance * current.cases + Number(isRelevant)) / cases, citations: (current.citations * current.cases + Number(hasCitation)) / cases };
+      });
+    };
+    window.addEventListener("sourcepilot:answer", recordAnswer);
     fetch(`${API_URL}/conversations`, { headers: { Authorization: `Bearer ${localStorage.getItem("sourcepilot_token") ?? "demo-token"}` }, cache: "no-store" })
       .then((response) => response.ok ? response.json() : { conversations: [] })
       .then((data) => {
@@ -21,6 +32,7 @@ export function EvaluationCockpit() {
         setMetrics({ cases: messages.length, hit: grounded.length / messages.length, relevance: relevant.length / messages.length, citations: cited.length / messages.length });
       })
       .catch(() => undefined);
+    return () => window.removeEventListener("sourcepilot:answer", recordAnswer);
   }, []);
 
   const percent = (value: number) => metrics.cases ? `${Math.round(value * 100)}%` : "—";

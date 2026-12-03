@@ -31,6 +31,7 @@ export function QuestionSearch() {
       setAnswer(data.answer ?? "");
       setConversationId(data.conversation_id);
       setResults(data.evidence ?? []);
+      window.dispatchEvent(new CustomEvent("sourcepilot:answer", { detail: data }));
       setStatus(data.evidence?.length ? "Evidence found in your indexed documents." : "No supporting evidence found.");
     } catch (error) {
       setResults([]);
