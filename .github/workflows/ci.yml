@@ -36,6 +36,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @sourcepilot/web typecheck
+      - run: pnpm --filter @sourcepilot/web build
 
   e2e:
     name: Browser checks
