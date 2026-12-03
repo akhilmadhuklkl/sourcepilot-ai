@@ -7,8 +7,10 @@
     "lint": "pnpm --filter @sourcepilot/web lint",
     "typecheck": "pnpm --filter @sourcepilot/web typecheck",
     "format": "prettier --write ."
+    ,"test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "prettier": "^3.6.2"
   }
 }
