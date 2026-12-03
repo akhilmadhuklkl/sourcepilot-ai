@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from sourcepilot_api.answering import generate_answer
+from sourcepilot_api.evaluation import EvaluationCase, score_case, summarize_scores
 from sourcepilot_api.ingestion import TextChunk, chunk_pages, extract_pages, save_manifest
 from sourcepilot_api.vector_store import VectorStore
 
@@ -50,6 +51,10 @@ class SearchRequest(BaseModel):
 
 class AnswerRequest(SearchRequest):
     pass
+
+
+class EvaluationRequest(BaseModel):
+    cases: list[dict] = Field(default_factory=list)
 
 
 @app.get("/health")
@@ -154,3 +159,12 @@ def answer_question(request: AnswerRequest) -> dict:
     except Exception as error:
         raise HTTPException(status_code=503, detail="Vector database is unavailable.") from error
     return {"question": request.question, **generate_answer(request.question, evidence), "evidence": evidence}
+
+
+@app.post("/evaluation/score")
+def score_evaluation(request: EvaluationRequest) -> dict:
+    scores = []
+    for item in request.cases:
+        case = EvaluationCase(item["question"], tuple(item.get("expected_keywords", [])), item.get("expected_page"))
+        scores.append(score_case(case, item.get("answer", ""), item.get("evidence", [])))
+    return {"summary": summarize_scores(scores), "scores": scores}
