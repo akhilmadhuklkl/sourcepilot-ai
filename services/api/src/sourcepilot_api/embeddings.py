@@ -5,20 +5,22 @@ import re
 
 
 class EmbeddingService:
-    """Create embeddings, using OpenAI in production and a deterministic local fallback."""
+    """Create embeddings, using Gemini in production and a deterministic local fallback."""
 
     def __init__(self, dimensions: int = 384) -> None:
         self.dimensions = dimensions
-        self.api_key = os.getenv("OPENAI_API_KEY")
+        self.api_key = os.getenv("GEMINI_API_KEY")
 
     def embed(self, text: str) -> list[float]:
         if self.api_key:
-            from openai import OpenAI
+            from google import genai
 
-            response = OpenAI(api_key=self.api_key).embeddings.create(
-                model=os.getenv("EMBEDDING_MODEL", "text-embedding-3-small"), input=text
+            response = genai.Client(api_key=self.api_key).models.embed_content(
+                model=os.getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001"), contents=text
             )
-            return response.data[0].embedding
+            values = list(response.embeddings[0].values)
+            self.dimensions = len(values)
+            return values
         return self._local_embedding(text)
 
     def _local_embedding(self, text: str) -> list[float]:

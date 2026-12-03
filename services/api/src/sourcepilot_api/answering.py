@@ -14,7 +14,7 @@ def generate_answer(question: str, evidence: list[dict]) -> dict:
         {"filename": item.get("filename", "Document"), "page_number": item.get("page_number")}
         for item in strong_evidence
     ]
-    api_key = os.getenv("OPENAI_API_KEY")
+    api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         return {
             "answer": f"The most relevant evidence says: {strong_evidence[0].get('text', '')}",
@@ -23,25 +23,23 @@ def generate_answer(question: str, evidence: list[dict]) -> dict:
             "mode": "extractive-development-fallback",
         }
 
-    from openai import OpenAI
+    from google import genai
 
     context = "\n\n".join(
         f"[{index + 1}] {item.get('filename')} page {item.get('page_number')}: {sanitize_evidence(str(item.get('text', '')))}"
         for index, item in enumerate(strong_evidence)
     )
-    response = OpenAI(api_key=api_key).chat.completions.create(
-        model=os.getenv("CHAT_MODEL", "gpt-4o-mini"),
-        temperature=0,
-        messages=[
-            {
-                "role": "system",
-                "content": "Answer only from the supplied evidence. If it is insufficient, say you don't know. Cite sources as [1], [2].",
-            },
-            {"role": "user", "content": f"Question: {question}\n\nEvidence:\n{context}"},
-        ],
+    prompt = f"""Answer only from the supplied evidence. If it is insufficient, say you don't know. Cite sources as [1], [2].
+
+Question: {question}
+
+Evidence:
+{context}"""
+    response = genai.Client(api_key=api_key).models.generate_content(
+        model=os.getenv("GEMINI_CHAT_MODEL", "gemini-3.8-flash"), contents=prompt
     )
     return {
-        "answer": response.choices[0].message.content or REFUSAL,
+        "answer": response.text or REFUSAL,
         "grounded": True,
         "citations": citations,
         "mode": "llm",

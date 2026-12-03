@@ -10,7 +10,7 @@ SourcePilot AI is a citation-first document research workspace. It extracts PDFs
 - FastAPI document and retrieval API
 - PDF validation and page-aware extraction
 - Chunking with overlap and metadata preservation
-- OpenAI embeddings with a deterministic development fallback
+- Gemini embeddings and Gemini answer generation with a deterministic development fallback
 - Qdrant vector-store adapter
 - Grounded answer generation and refusal behavior
 - Page-level PDF evidence viewer

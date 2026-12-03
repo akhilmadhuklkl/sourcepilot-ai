@@ -8,7 +8,7 @@ def test_answer_refuses_without_strong_evidence() -> None:
 
 
 def test_development_answer_includes_citation(monkeypatch) -> None:
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     result = generate_answer(
         "What is the leave policy?",
         [{"score": 0.8, "filename": "policy.pdf", "page_number": 4, "text": "Employees receive 18 days."}],

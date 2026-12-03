@@ -18,7 +18,7 @@ SourcePilot AI is a citation-first document Q&A workspace. It will let users upl
 
 - PDF upload with page-aware extraction
 - Overlapping document chunks and citation metadata
-- OpenAI embeddings with a deterministic local fallback
+- Gemini embeddings and Gemini answer generation with a deterministic local fallback
 - Qdrant semantic retrieval
 - Grounded answers with refusal behavior
 - PDF evidence viewer with page citations

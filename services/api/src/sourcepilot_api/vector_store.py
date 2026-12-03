@@ -28,14 +28,15 @@ class VectorStore:
     def index_chunks(self, document_id: str, filename: str, chunks: list[TextChunk]) -> int:
         from qdrant_client import models
 
+        embedded_chunks = [(chunk, self.embeddings.embed(chunk.text)) for chunk in chunks]
         self.ensure_collection()
         points = [
             models.PointStruct(
                 id=f"{document_id}:{chunk.chunk_index}",
-                vector=self.embeddings.embed(chunk.text),
+                vector=vector,
                 payload={"document_id": document_id, "filename": filename, **asdict(chunk)},
             )
-            for chunk in chunks
+            for chunk, vector in embedded_chunks
         ]
         if points:
             self.client.upsert(collection_name=self.collection_name, points=points)
