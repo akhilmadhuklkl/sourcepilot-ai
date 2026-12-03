@@ -2,12 +2,18 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from sourcepilot_api.answering import generate_answer
+from sourcepilot_api.auth import (
+    create_access_token,
+    decode_access_token,
+    hash_password,
+    verify_password,
+)
 from sourcepilot_api.evaluation import EvaluationCase, score_case, summarize_scores
 from sourcepilot_api.ingestion import TextChunk, chunk_pages, extract_pages, save_manifest
 from sourcepilot_api.vector_store import VectorStore
@@ -16,6 +22,7 @@ MAX_FILE_SIZE = 50 * 1024 * 1024
 UPLOAD_DIR = Path("data/uploads")
 INDEX_DIR = Path("data/index")
 DOCUMENTS_FILE = Path("data/documents.json")
+USERS_FILE = Path("data/users.json")
 DEFAULT_WORKSPACE = "local-workspace"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -65,6 +72,31 @@ class EvaluationRequest(BaseModel):
     cases: list[dict] = Field(default_factory=list)
 
 
+class AuthRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+    password: str = Field(min_length=8, max_length=128)
+
+
+def read_users() -> list[dict]:
+    if not USERS_FILE.exists():
+        return []
+    return json.loads(USERS_FILE.read_text(encoding="utf-8"))
+
+
+def write_users(users: list[dict]) -> None:
+    USERS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    USERS_FILE.write_text(json.dumps(users, indent=2), encoding="utf-8")
+
+
+def current_user(authorization: str | None = Header(default=None)) -> dict:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Bearer token required.")
+    try:
+        return decode_access_token(authorization.removeprefix("Bearer ").strip())
+    except Exception as error:
+        raise HTTPException(status_code=401, detail="Invalid or expired token.") from error
+
+
 def workspace_from_header(x_workspace_id: str | None) -> str:
     return x_workspace_id.strip() if x_workspace_id and x_workspace_id.strip() else DEFAULT_WORKSPACE
 
@@ -72,6 +104,31 @@ def workspace_from_header(x_workspace_id: str | None) -> str:
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "service": "sourcepilot-api"}
+
+
+@app.post("/auth/register")
+def register(request: AuthRequest) -> dict:
+    email = request.email.lower().strip()
+    users = read_users()
+    if any(user["email"] == email for user in users):
+        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+    user = {"id": str(uuid4()), "email": email, "password_hash": hash_password(request.password)}
+    write_users([user, *users])
+    return {"access_token": create_access_token(user["id"], email), "token_type": "bearer"}
+
+
+@app.post("/auth/login")
+def login(request: AuthRequest) -> dict:
+    email = request.email.lower().strip()
+    user = next((item for item in read_users() if item["email"] == email), None)
+    if not user or not verify_password(request.password, user["password_hash"]):
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+    return {"access_token": create_access_token(user["id"], email), "token_type": "bearer"}
+
+
+@app.get("/auth/me")
+def me(user: dict = Depends(current_user)) -> dict:  # noqa: B008
+    return {"id": user["sub"], "email": user["email"]}
 
 
 @app.post("/documents/upload")
