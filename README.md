@@ -49,6 +49,12 @@ On Windows, with both local services running, verify the stack with:
 .\scripts\smoke-test.ps1
 ```
 
+To start both local services from one PowerShell command:
+
+```powershell
+.\scripts\start-local.ps1
+```
+
 ## Project documentation
 
 - [Architecture](docs/architecture.md)
