@@ -1,0 +1,41 @@
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from sourcepilot_api import main
+
+
+def test_health_and_readiness() -> None:
+    client = TestClient(main.app)
+    assert client.get("/health").json()["status"] == "ok"
+    assert client.get("/ready").json()["status"] == "ready"
+
+
+def test_register_login_and_current_user(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(main, "USERS_FILE", tmp_path / "users.json")
+    client = TestClient(main.app)
+    credentials = {"email": "integration@example.com", "password": "strong-password"}
+    registered = client.post("/auth/register", json=credentials)
+    assert registered.status_code == 200
+    token = registered.json()["access_token"]
+    current = client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert current.json()["email"] == credentials["email"]
+    logged_in = client.post("/auth/login", json=credentials)
+    assert logged_in.status_code == 200
+
+
+def test_workspace_document_listing_is_isolated(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(main, "DOCUMENTS_FILE", tmp_path / "documents.json")
+    main.write_documents([
+        {"id": "a", "workspace_id": "alpha", "filename": "a.pdf"},
+        {"id": "b", "workspace_id": "beta", "filename": "b.pdf"},
+    ])
+    client = TestClient(main.app)
+    result = client.get("/documents", headers={"X-Workspace-ID": "alpha"})
+    assert [item["id"] for item in result.json()["documents"]] == ["a"]
+
+
+def test_evaluation_endpoint() -> None:
+    client = TestClient(main.app)
+    result = client.post("/evaluation/score", json={"cases": [{"question": "leave?", "expected_keywords": ["18 days"], "expected_page": 4, "answer": "18 days", "evidence": [{"page_number": 4}]}]})
+    assert result.json()["summary"]["hit_at_3"] == 1.0
