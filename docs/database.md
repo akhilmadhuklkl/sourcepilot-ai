@@ -9,4 +9,4 @@ Core tables:
 - `conversations`
 - `messages`
 
-The next persistence step is replacing the JSON repository calls in the API with SQLAlchemy repositories and Alembic migrations.
+Repository classes now isolate database operations from the API. The remaining migration task is switching each endpoint from JSON fallback calls to these repositories once PostgreSQL is running.
