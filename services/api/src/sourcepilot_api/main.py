@@ -1,5 +1,6 @@
 import json
 import os
+import time
 from pathlib import Path
 from uuid import uuid4
 
@@ -318,11 +319,13 @@ def search_documents(request: SearchRequest, user: dict = Depends(require_user))
 
 @app.post("/answer")
 def answer_question(request: AnswerRequest, user: dict = Depends(require_user)) -> dict:  # noqa: B008
+    started_at = time.perf_counter()
     try:
         evidence = get_vector_store().search(request.question, request.limit)
     except Exception as error:
         raise HTTPException(status_code=503, detail="Vector database is unavailable.") from error
     result = {"question": request.question, **generate_answer(request.question, evidence), "evidence": evidence}
+    result["latency_ms"] = round((time.perf_counter() - started_at) * 1000, 2)
     if database_enabled():
         create_tables()
         with SessionLocal() as session:

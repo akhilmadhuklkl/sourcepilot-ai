@@ -107,6 +107,8 @@ def test_answer_endpoint_returns_grounding_contract(monkeypatch) -> None:
     assert payload["answer"] == "The policy is clear."
     assert payload["grounded"] is True
     assert payload["mode"] == "llm"
+    assert isinstance(payload["latency_ms"], float)
+    assert payload["latency_ms"] >= 0
     assert payload["citations"][0]["page_number"] == 2
     assert payload["evidence"][0]["filename"] == "policy.pdf"
 
