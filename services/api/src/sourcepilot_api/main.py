@@ -1,10 +1,13 @@
+import json
 from pathlib import Path
 from uuid import uuid4
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
-from sourcepilot_api.ingestion import chunk_pages, extract_pages, save_manifest
+from sourcepilot_api.ingestion import TextChunk, chunk_pages, extract_pages, save_manifest
+from sourcepilot_api.vector_store import VectorStore
 
 MAX_FILE_SIZE = 50 * 1024 * 1024
 UPLOAD_DIR = Path("data/uploads")
@@ -19,6 +22,16 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+vector_store = VectorStore()
+
+
+class IndexRequest(BaseModel):
+    filename: str = Field(min_length=1, max_length=255)
+
+
+class SearchRequest(BaseModel):
+    question: str = Field(min_length=2, max_length=1000)
+    limit: int = Field(default=5, ge=1, le=20)
 
 
 @app.get("/health")
@@ -63,3 +76,26 @@ async def upload_document(file: UploadFile = File(...)) -> dict:  # noqa: B008
             for chunk in chunks[:3]
         ],
     }
+
+
+@app.post("/documents/{document_id}/index")
+def index_document(document_id: str, request: IndexRequest) -> dict:
+    manifest_path = INDEX_DIR / f"{document_id}.json"
+    if not manifest_path.exists():
+        raise HTTPException(status_code=404, detail="Document not found.")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    chunks = [TextChunk(**chunk) for chunk in manifest["chunks"]]
+    try:
+        indexed = vector_store.index_chunks(document_id, request.filename, chunks)
+    except Exception as error:
+        raise HTTPException(status_code=503, detail="Vector database is unavailable.") from error
+    return {"document_id": document_id, "status": "indexed", "chunk_count": indexed}
+
+
+@app.post("/search")
+def search_documents(request: SearchRequest) -> dict:
+    try:
+        results = vector_store.search(request.question, request.limit)
+    except Exception as error:
+        raise HTTPException(status_code=503, detail="Vector database is unavailable.") from error
+    return {"question": request.question, "results": results}
