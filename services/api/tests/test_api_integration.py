@@ -70,3 +70,13 @@ def test_upload_rejects_files_over_50_mb() -> None:
     )
     assert result.status_code == 413
     assert "50 MB" in result.json()["detail"]
+
+
+def test_upload_rejects_malformed_pdf() -> None:
+    client = TestClient(main.app)
+    result = client.post(
+        "/documents/upload",
+        files={"file": ("broken.pdf", b"%PDF-1.7\nnot a real document", "application/pdf")},
+    )
+    assert result.status_code == 422
+    assert "could not be read" in result.json()["detail"]
