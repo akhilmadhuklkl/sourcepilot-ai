@@ -16,6 +16,8 @@ export function DocumentRoom() {
       if (response.ok) setDocuments((await response.json()).documents ?? []);
     } catch { /* API may still be starting. */ }
   }, []);
+  // Load the external document collection after the browser mounts.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(); }, [load]);
 
   return <section className="document-grid" id="documents">{documents.map((doc, index) => <article className="document-card" key={doc.id}><div className={`file-icon ${["blue", "violet", "amber"][index % 3]}`}><FileText size={22} /></div><h3>{doc.filename}</h3><p>{doc.page_count} pages · {doc.chunk_count} chunks</p><div className="card-footer"><span className={`ready-dot ${doc.status !== "indexed" ? "pending-dot" : ""}`} /> {doc.status === "indexed" ? "Indexed" : "Ready"} <span className="open-link">Open <ArrowUpRight size={13} /></span></div></article>)}<UploadDropzone onUploaded={() => void load()} /></section>;

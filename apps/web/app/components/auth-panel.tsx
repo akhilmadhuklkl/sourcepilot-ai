@@ -13,6 +13,8 @@ export function AuthPanel() {
   const [registering, setRegistering] = useState(false);
   const [message, setMessage] = useState("");
 
+  // Browser storage is an external client-side source of truth.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setToken(localStorage.getItem(AUTH_TOKEN_KEY)), []);
   async function submit(event: FormEvent) {
     event.preventDefault();
