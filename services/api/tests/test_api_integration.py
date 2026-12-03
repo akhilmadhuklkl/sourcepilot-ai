@@ -99,3 +99,18 @@ def test_answer_endpoint_returns_grounding_contract(monkeypatch) -> None:
     assert payload["mode"] == "llm"
     assert payload["citations"][0]["page_number"] == 2
     assert payload["evidence"][0]["filename"] == "policy.pdf"
+
+
+def test_answer_endpoint_preserves_refusal_contract(monkeypatch) -> None:
+    class EmptyStore:
+        def search(self, question: str, limit: int) -> list[dict]:
+            return []
+
+    monkeypatch.setattr(main, "get_vector_store", lambda: EmptyStore())
+    monkeypatch.setattr(main, "generate_answer", lambda question, evidence: {"answer": "I don't know based on the uploaded documents.", "grounded": False, "citations": [], "mode": "refusal"})
+    result = TestClient(main.app).post("/answer", json={"question": "What is unrelated?", "limit": 3})
+    assert result.status_code == 200
+    payload = result.json()
+    assert payload["grounded"] is False
+    assert payload["citations"] == []
+    assert payload["mode"] == "refusal"
