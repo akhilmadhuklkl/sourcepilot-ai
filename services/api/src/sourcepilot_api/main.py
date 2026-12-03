@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import time
 from pathlib import Path
@@ -32,6 +33,7 @@ DOCUMENTS_FILE = Path("data/documents.json")
 CONVERSATIONS_FILE = Path("data/conversations.json")
 USERS_FILE = Path("data/users.json")
 DEFAULT_WORKSPACE = "local-workspace"
+logger = logging.getLogger("sourcepilot.api")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="SourcePilot AI API", version="0.1.0")
@@ -326,6 +328,7 @@ def answer_question(request: AnswerRequest, user: dict = Depends(require_user)) 
         raise HTTPException(status_code=503, detail="Vector database is unavailable.") from error
     result = {"question": request.question, **generate_answer(request.question, evidence), "evidence": evidence}
     result["latency_ms"] = round((time.perf_counter() - started_at) * 1000, 2)
+    logger.info("answer_completed mode=%s evidence_count=%d latency_ms=%.2f", result.get("mode", "unknown"), len(evidence), result["latency_ms"])
     if database_enabled():
         create_tables()
         with SessionLocal() as session:
