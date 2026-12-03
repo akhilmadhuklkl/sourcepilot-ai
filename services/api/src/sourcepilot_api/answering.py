@@ -6,7 +6,10 @@ REFUSAL = "I don't know based on the uploaded documents."
 
 
 def generate_answer(question: str, evidence: list[dict]) -> dict:
-    strong_evidence = [item for item in evidence if float(item.get("score", 0)) >= 0.25]
+    # Qdrant cosine scores can be low for short OCR/PDF text even when the
+    # retrieved chunk is clearly relevant. Keep a modest floor, then let the
+    # grounded prompt decide whether the evidence answers the question.
+    strong_evidence = [item for item in evidence if float(item.get("score", 0)) >= 0.11]
     if not strong_evidence:
         return {"answer": REFUSAL, "grounded": False, "citations": []}
 
@@ -35,12 +38,20 @@ Question: {question}
 
 Evidence:
 {context}"""
-    response = genai.Client(api_key=api_key).models.generate_content(
-        model=os.getenv("GEMINI_CHAT_MODEL", "gemini-3.8-flash"), contents=prompt
-    )
+    try:
+        response = genai.Client(api_key=api_key).models.generate_content(
+            model=os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash"), contents=prompt
+        )
+        answer = response.text or REFUSAL
+        mode = "llm"
+    except Exception:
+        # Keep the document workflow usable when Gemini is temporarily
+        # unavailable; never invent an answer outside retrieved evidence.
+        answer = f"The most relevant evidence says: {strong_evidence[0].get('text', '')}"
+        mode = "extractive-api-fallback"
     return {
-        "answer": response.text or REFUSAL,
+        "answer": answer,
         "grounded": True,
         "citations": citations,
-        "mode": "llm",
+        "mode": mode,
     }
