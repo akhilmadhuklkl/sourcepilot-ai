@@ -3,6 +3,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -113,6 +114,14 @@ async def upload_document(file: UploadFile = File(...)) -> dict:  # noqa: B008
 @app.get("/documents")
 def list_documents() -> dict:
     return {"documents": read_documents()}
+
+
+@app.get("/documents/{document_id}/file")
+def document_file(document_id: str) -> FileResponse:
+    path = UPLOAD_DIR / f"{document_id}.pdf"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Document not found.")
+    return FileResponse(path, media_type="application/pdf")
 
 
 @app.post("/documents/{document_id}/index")
