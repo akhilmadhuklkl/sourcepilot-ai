@@ -1,12 +1,14 @@
 from pathlib import Path
 from uuid import uuid4
 
-import fitz
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+from sourcepilot_api.ingestion import chunk_pages, extract_pages, save_manifest
+
 MAX_FILE_SIZE = 50 * 1024 * 1024
 UPLOAD_DIR = Path("data/uploads")
+INDEX_DIR = Path("data/index")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="SourcePilot AI API", version="0.1.0")
@@ -38,12 +40,13 @@ async def upload_document(file: UploadFile = File(...)) -> dict:  # noqa: B008
     destination.write_bytes(content)
 
     try:
-        pdf = fitz.open(stream=content, filetype="pdf")
+        pages_text = extract_pages(content)
+        chunks = chunk_pages(pages_text)
         pages = [
-            {"page_number": index + 1, "character_count": len(page.get_text())}
-            for index, page in enumerate(pdf)
+            {"page_number": page.page_number, "character_count": len(page.text)}
+            for page in pages_text
         ]
-        pdf.close()
+        save_manifest(INDEX_DIR / f"{document_id}.json", pages_text, chunks)
     except Exception as error:
         destination.unlink(missing_ok=True)
         raise HTTPException(status_code=422, detail="The PDF could not be read.") from error
@@ -54,4 +57,9 @@ async def upload_document(file: UploadFile = File(...)) -> dict:  # noqa: B008
         "status": "ready",
         "page_count": len(pages),
         "pages": pages,
+        "chunk_count": len(chunks),
+        "chunk_preview": [
+            {"page_number": chunk.page_number, "text": chunk.text[:240]}
+            for chunk in chunks[:3]
+        ],
     }
