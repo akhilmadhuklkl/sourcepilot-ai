@@ -19,3 +19,14 @@ def test_auth_can_be_enabled(monkeypatch) -> None:
     monkeypatch.setenv("AUTH_REQUIRED", "true")
     token = create_access_token("user-1", "user@example.com")
     assert require_user("Bearer " + token)["sub"] == "user-1"
+import pytest
+from fastapi import HTTPException
+
+
+
+@pytest.mark.parametrize("header", [None, "Basic abc", "Bearer invalid-token"])
+def test_auth_rejects_invalid_headers(monkeypatch, header: str | None) -> None:
+    monkeypatch.setenv("AUTH_REQUIRED", "true")
+    with pytest.raises(HTTPException) as error:
+        require_user(header)
+    assert error.value.status_code == 401
