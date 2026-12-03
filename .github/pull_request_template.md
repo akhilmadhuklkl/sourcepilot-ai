@@ -1,13 +1,22 @@
-## What changed?
+## Summary
 
-<!-- Describe the change clearly. -->
+<!-- What changed and why? -->
 
 ## Verification
 
-- [ ] Backend Ruff and tests
-- [ ] Frontend type-check
-- [ ] Playwright tests
+- [ ] Frontend typecheck passes
+- [ ] Frontend lint passes
+- [ ] Frontend build passes
+- [ ] Backend Ruff checks pass
+- [ ] Backend tests pass
+- [ ] Playwright tests pass
+- [ ] Smoke test passes when applicable
 
-## Notes
+## Security
 
-<!-- Add migration, configuration, or follow-up notes. -->
+- [ ] No API keys, credentials, private documents, or generated artifacts are included
+- [ ] Environment changes are reflected only in `.env.example` placeholders
+
+## User impact
+
+<!-- Describe visible behavior changes, screenshots, or known limitations. -->
