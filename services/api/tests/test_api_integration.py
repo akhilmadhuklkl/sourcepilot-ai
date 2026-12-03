@@ -59,3 +59,14 @@ def test_upload_rejects_non_pdf_mime_type() -> None:
     )
     assert result.status_code == 415
     assert "Only PDF" in result.json()["detail"]
+
+
+def test_upload_rejects_files_over_50_mb() -> None:
+    client = TestClient(main.app)
+    oversized = b"%PDF-1.7" + (b"x" * (50 * 1024 * 1024 + 1))
+    result = client.post(
+        "/documents/upload",
+        files={"file": ("large.pdf", oversized, "application/pdf")},
+    )
+    assert result.status_code == 413
+    assert "50 MB" in result.json()["detail"]
