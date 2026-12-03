@@ -14,6 +14,12 @@ test("shows authentication controls", async ({ page }) => {
   await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible();
 });
 
+test("switches to account creation mode", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("button", { name: "Create account", exact: true })).toBeVisible();
+});
+
 test("shows the PDF upload affordance", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("button", { name: /add a document/i })).toBeVisible();
