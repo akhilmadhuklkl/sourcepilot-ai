@@ -12,6 +12,7 @@ export function QuestionSearch() {
   const [results, setResults] = useState<Array<{ document_id?: string; filename?: string; page_number?: number; text?: string; score?: number }>>([]);
   const [answer, setAnswer] = useState("");
   const [selected, setSelected] = useState<typeof results[number] | null>(null);
+  const [conversationId, setConversationId] = useState<string | undefined>();
   const [loading, setLoading] = useState(false);
 
   async function search(event: FormEvent) {
@@ -23,11 +24,12 @@ export function QuestionSearch() {
       const response = await fetch(`${API_URL}/answer`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-        body: JSON.stringify({ question, limit: 3 }),
+        body: JSON.stringify({ question, limit: 3, conversation_id: conversationId }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail ?? "Search failed");
       setAnswer(data.answer ?? "");
+      setConversationId(data.conversation_id);
       setResults(data.evidence ?? []);
       setStatus(data.evidence?.length ? "Evidence found in your indexed documents." : "No supporting evidence found.");
     } catch (error) {

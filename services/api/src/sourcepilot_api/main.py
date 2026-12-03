@@ -23,6 +23,7 @@ MAX_FILE_SIZE = 50 * 1024 * 1024
 UPLOAD_DIR = Path("data/uploads")
 INDEX_DIR = Path("data/index")
 DOCUMENTS_FILE = Path("data/documents.json")
+CONVERSATIONS_FILE = Path("data/conversations.json")
 USERS_FILE = Path("data/users.json")
 DEFAULT_WORKSPACE = "local-workspace"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -56,6 +57,17 @@ def write_documents(documents: list[dict]) -> None:
     DOCUMENTS_FILE.write_text(json.dumps(documents, indent=2), encoding="utf-8")
 
 
+def read_conversations() -> list[dict]:
+    if not CONVERSATIONS_FILE.exists():
+        return []
+    return json.loads(CONVERSATIONS_FILE.read_text(encoding="utf-8"))
+
+
+def write_conversations(conversations: list[dict]) -> None:
+    CONVERSATIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    CONVERSATIONS_FILE.write_text(json.dumps(conversations, indent=2), encoding="utf-8")
+
+
 class IndexRequest(BaseModel):
     filename: str = Field(min_length=1, max_length=255)
 
@@ -66,7 +78,7 @@ class SearchRequest(BaseModel):
 
 
 class AnswerRequest(SearchRequest):
-    pass
+    conversation_id: str | None = None
 
 
 class EvaluationRequest(BaseModel):
@@ -111,6 +123,11 @@ def workspace_from_header(x_workspace_id: str | None) -> str:
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "service": "sourcepilot-api"}
+
+
+@app.get("/conversations")
+def list_conversations(user: dict = Depends(require_user)) -> dict:  # noqa: B008
+    return {"conversations": [{key: item[key] for key in ("id", "title", "updated_at", "message_count")} for item in read_conversations()]}
 
 
 @app.post("/auth/register")
@@ -237,7 +254,19 @@ def answer_question(request: AnswerRequest, user: dict = Depends(require_user)) 
         evidence = get_vector_store().search(request.question, request.limit)
     except Exception as error:
         raise HTTPException(status_code=503, detail="Vector database is unavailable.") from error
-    return {"question": request.question, **generate_answer(request.question, evidence), "evidence": evidence}
+    result = {"question": request.question, **generate_answer(request.question, evidence), "evidence": evidence}
+    conversations = read_conversations()
+    conversation_id = request.conversation_id or str(uuid4())
+    conversation = next((item for item in conversations if item["id"] == conversation_id), None)
+    if conversation is None:
+        conversation = {"id": conversation_id, "title": request.question[:60], "updated_at": str(uuid4()), "message_count": 0, "messages": []}
+        conversations.insert(0, conversation)
+    conversation["messages"].append(result)
+    conversation["message_count"] = len(conversation["messages"])
+    conversation["updated_at"] = str(uuid4())
+    write_conversations(conversations)
+    result["conversation_id"] = conversation_id
+    return result
 
 
 @app.post("/evaluation/score")

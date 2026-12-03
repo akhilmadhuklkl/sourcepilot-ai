@@ -2,6 +2,7 @@ import { ArrowUpRight, FolderOpen, Plus, Search, ShieldCheck } from "lucide-reac
 import { DocumentRoom } from "./components/document-room";
 import { QuestionSearch } from "./components/question-search";
 import { AuthPanel } from "./components/auth-panel";
+import { ConversationHistory } from "./components/conversation-history";
 
 export default function Home() {
   return (
@@ -24,6 +25,7 @@ export default function Home() {
         <DocumentRoom />
 
         <section className="question-card"><div><p className="eyebrow">START EXPLORING</p><h2>What would you like to find?</h2><p>Ask a question across your indexed documents and inspect the evidence behind the answer.</p></div><QuestionSearch /></section>
+        <ConversationHistory />
         <section className="evaluation-card" id="evaluation"><div><p className="eyebrow">QUALITY CONTROL</p><h2>Evaluation cockpit</h2><p>Track whether retrieval finds the right evidence and whether answers stay grounded.</p></div><div className="metric-row"><div><strong>—</strong><span>Hit rate@3</span></div><div><strong>—</strong><span>Answer relevance</span></div><div><strong>—</strong><span>Citation coverage</span></div></div></section>
       </section>
     </main>
