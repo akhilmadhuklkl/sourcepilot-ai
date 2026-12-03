@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 from uuid import uuid4
 
@@ -97,6 +98,12 @@ def current_user(authorization: str | None = Header(default=None)) -> dict:
         raise HTTPException(status_code=401, detail="Invalid or expired token.") from error
 
 
+def require_user(authorization: str | None = Header(default=None)) -> dict:
+    if os.getenv("AUTH_REQUIRED", "false").lower() != "true":
+        return {"sub": "local-user", "email": "local@example.com"}
+    return current_user(authorization)
+
+
 def workspace_from_header(x_workspace_id: str | None) -> str:
     return x_workspace_id.strip() if x_workspace_id and x_workspace_id.strip() else DEFAULT_WORKSPACE
 
@@ -132,7 +139,7 @@ def me(user: dict = Depends(current_user)) -> dict:  # noqa: B008
 
 
 @app.post("/documents/upload")
-async def upload_document(file: UploadFile = File(...), x_workspace_id: str | None = Header(default=None)) -> dict:  # noqa: B008
+async def upload_document(file: UploadFile = File(...), x_workspace_id: str | None = Header(default=None), user: dict = Depends(require_user)) -> dict:  # noqa: B008
     if file.content_type != "application/pdf":
         raise HTTPException(status_code=415, detail="Only PDF files are supported.")
 
@@ -188,13 +195,13 @@ async def upload_document(file: UploadFile = File(...), x_workspace_id: str | No
 
 
 @app.get("/documents")
-def list_documents(x_workspace_id: str | None = Header(default=None)) -> dict:
+def list_documents(x_workspace_id: str | None = Header(default=None), user: dict = Depends(require_user)) -> dict:  # noqa: B008
     workspace_id = workspace_from_header(x_workspace_id)
     return {"documents": [doc for doc in read_documents() if doc.get("workspace_id", DEFAULT_WORKSPACE) == workspace_id]}
 
 
 @app.get("/documents/{document_id}/file")
-def document_file(document_id: str) -> FileResponse:
+def document_file(document_id: str, user: dict = Depends(require_user)) -> FileResponse:  # noqa: B008
     path = UPLOAD_DIR / f"{document_id}.pdf"
     if not path.exists():
         raise HTTPException(status_code=404, detail="Document not found.")
@@ -202,7 +209,7 @@ def document_file(document_id: str) -> FileResponse:
 
 
 @app.post("/documents/{document_id}/index")
-def index_document(document_id: str, request: IndexRequest) -> dict:
+def index_document(document_id: str, request: IndexRequest, user: dict = Depends(require_user)) -> dict:  # noqa: B008
     manifest_path = INDEX_DIR / f"{document_id}.json"
     if not manifest_path.exists():
         raise HTTPException(status_code=404, detail="Document not found.")
@@ -216,7 +223,7 @@ def index_document(document_id: str, request: IndexRequest) -> dict:
 
 
 @app.post("/search")
-def search_documents(request: SearchRequest) -> dict:
+def search_documents(request: SearchRequest, user: dict = Depends(require_user)) -> dict:  # noqa: B008
     try:
         results = get_vector_store().search(request.question, request.limit)
     except Exception as error:
@@ -225,7 +232,7 @@ def search_documents(request: SearchRequest) -> dict:
 
 
 @app.post("/answer")
-def answer_question(request: AnswerRequest) -> dict:
+def answer_question(request: AnswerRequest, user: dict = Depends(require_user)) -> dict:  # noqa: B008
     try:
         evidence = get_vector_store().search(request.question, request.limit)
     except Exception as error:
