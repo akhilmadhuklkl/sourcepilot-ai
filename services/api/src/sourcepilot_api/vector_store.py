@@ -6,7 +6,7 @@ from sourcepilot_api.ingestion import TextChunk
 
 
 class VectorStore:
-    def __init__(self, collection_name: str = "sourcepilot_chunks") -> None:
+    def __init__(self, collection_name: str = "sourcepilot_chunks_gemini") -> None:
         from qdrant_client import QdrantClient
 
         self.collection_name = collection_name
