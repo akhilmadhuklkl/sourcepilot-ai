@@ -43,6 +43,12 @@ uv run ruff check src tests migrations
 uv run pytest
 ```
 
+On Windows, with both local services running, verify the stack with:
+
+```powershell
+.\scripts\smoke-test.ps1
+```
+
 ## Project documentation
 
 - [Architecture](docs/architecture.md)
