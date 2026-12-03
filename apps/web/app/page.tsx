@@ -1,12 +1,6 @@
-import { ArrowUpRight, FileText, FolderOpen, Plus, Search, ShieldCheck } from "lucide-react";
-import { UploadDropzone } from "./components/upload-dropzone";
+import { ArrowUpRight, FolderOpen, Plus, Search, ShieldCheck } from "lucide-react";
+import { DocumentRoom } from "./components/document-room";
 import { QuestionSearch } from "./components/question-search";
-
-const documents = [
-  { name: "Product Requirements.pdf", meta: "24 pages · Updated today", color: "blue" },
-  { name: "Research Notes.pdf", meta: "18 pages · Updated yesterday", color: "violet" },
-  { name: "Team Handbook.pdf", meta: "42 pages · Updated Nov 28", color: "amber" },
-];
 
 export default function Home() {
   return (
@@ -26,7 +20,7 @@ export default function Home() {
         <section className="hero-card"><div><span className="pill">Evidence-first answers</span><h2>Ask your documents.<br /><em>Verify every answer.</em></h2><p>Upload your source material and explore grounded answers with page-level citations.</p></div><div className="hero-orbit"><span>PDF</span><span>⌁</span><span>AI</span></div></section>
 
         <div className="section-heading"><div><p className="eyebrow">YOUR SOURCES</p><h2>Document room</h2></div><button className="text-button">View all <ArrowUpRight size={15} /></button></div>
-        <section className="document-grid" id="documents">{documents.map((doc) => <article className="document-card" key={doc.name}><div className={`file-icon ${doc.color}`}><FileText size={22} /></div><h3>{doc.name}</h3><p>{doc.meta}</p><div className="card-footer"><span className="ready-dot" /> Ready <span className="open-link">Open <ArrowUpRight size={13} /></span></div></article>)}<UploadDropzone /></section>
+        <DocumentRoom />
 
         <section className="question-card"><div><p className="eyebrow">START EXPLORING</p><h2>What would you like to find?</h2><p>Ask a question across your indexed documents and inspect the evidence behind the answer.</p></div><QuestionSearch /></section>
       </section>

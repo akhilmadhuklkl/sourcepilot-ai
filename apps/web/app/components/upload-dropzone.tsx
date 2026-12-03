@@ -5,7 +5,7 @@ import { CheckCircle2, FileUp, Loader2, Plus, TriangleAlert } from "lucide-react
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001";
 
-export function UploadDropzone() {
+export function UploadDropzone({ onUploaded }: { onUploaded?: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<"idle" | "uploading" | "success" | "error">("idle");
   const [message, setMessage] = useState("PDF up to 50 MB");
@@ -30,6 +30,7 @@ export function UploadDropzone() {
       if (!response.ok) throw new Error(result.detail ?? "Upload failed");
       setState("success");
       setMessage(`${result.page_count} pages indexed`);
+      onUploaded?.();
     } catch (error) {
       setState("error");
       setMessage(error instanceof Error ? error.message : "Upload failed");
