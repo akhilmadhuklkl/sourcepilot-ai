@@ -9,6 +9,8 @@ node_modules/
 out/
 dist/
 *.tsbuildinfo
+test-results/
+playwright-report/
 
 # Python
 __pycache__/
