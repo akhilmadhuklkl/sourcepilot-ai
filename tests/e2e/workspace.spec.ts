@@ -24,3 +24,10 @@ test("shows backend service status", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText(/services online|checking services|backend offline/i)).toBeVisible();
 });
+
+test("shows the evaluation cockpit", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Evaluation cockpit" })).toBeVisible();
+  await expect(page.getByText("Hit rate@3")).toBeVisible();
+  await expect(page.getByText("Citation coverage")).toBeVisible();
+});
