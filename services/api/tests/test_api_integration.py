@@ -39,3 +39,23 @@ def test_evaluation_endpoint() -> None:
     client = TestClient(main.app)
     result = client.post("/evaluation/score", json={"cases": [{"question": "leave?", "expected_keywords": ["18 days"], "expected_page": 4, "answer": "18 days", "evidence": [{"page_number": 4}]}]})
     assert result.json()["summary"]["hit_at_3"] == 1.0
+
+
+def test_upload_rejects_non_pdf_signature() -> None:
+    client = TestClient(main.app)
+    result = client.post(
+        "/documents/upload",
+        files={"file": ("notes.pdf", b"not a pdf", "application/pdf")},
+    )
+    assert result.status_code == 415
+    assert "valid PDF" in result.json()["detail"]
+
+
+def test_upload_rejects_non_pdf_mime_type() -> None:
+    client = TestClient(main.app)
+    result = client.post(
+        "/documents/upload",
+        files={"file": ("notes.txt", b"text", "text/plain")},
+    )
+    assert result.status_code == 415
+    assert "Only PDF" in result.json()["detail"]
