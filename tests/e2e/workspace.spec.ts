@@ -13,3 +13,9 @@ test("shows authentication controls", async ({ page }) => {
   await expect(page.getByPlaceholder("Email")).toBeVisible();
   await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible();
 });
+
+test("shows the PDF upload affordance", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: /add a document/i })).toBeVisible();
+  await expect(page.getByText("PDF up to 50 MB")).toBeVisible();
+});
