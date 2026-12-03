@@ -15,8 +15,10 @@ from sourcepilot_api.auth import (
     hash_password,
     verify_password,
 )
+from sourcepilot_api.database import SessionLocal, create_tables
 from sourcepilot_api.evaluation import EvaluationCase, score_case, summarize_scores
 from sourcepilot_api.ingestion import TextChunk, chunk_pages, extract_pages, save_manifest
+from sourcepilot_api.repositories import DocumentRepository
 from sourcepilot_api.vector_store import VectorStore
 
 MAX_FILE_SIZE = 50 * 1024 * 1024
@@ -44,6 +46,10 @@ def get_vector_store() -> VectorStore:
     if vector_store is None:
         vector_store = VectorStore()
     return vector_store
+
+
+def database_enabled() -> bool:
+    return os.getenv("PERSISTENCE_MODE", "json").lower() == "sqlalchemy"
 
 
 def read_documents() -> list[dict]:
@@ -195,7 +201,12 @@ async def upload_document(file: UploadFile = File(...), x_workspace_id: str | No
         document["status"] = "indexed"
     except Exception:  # noqa: BLE001
         document["status"] = "ready"
-    write_documents([document, *read_documents()])
+    if database_enabled():
+        create_tables()
+        with SessionLocal() as session:
+            DocumentRepository(session).create(workspace_id, filename, len(pages), document["chunk_count"], document["status"])
+    else:
+        write_documents([document, *read_documents()])
 
     return {
         "id": document_id,
@@ -214,6 +225,11 @@ async def upload_document(file: UploadFile = File(...), x_workspace_id: str | No
 @app.get("/documents")
 def list_documents(x_workspace_id: str | None = Header(default=None), user: dict = Depends(require_user)) -> dict:  # noqa: B008
     workspace_id = workspace_from_header(x_workspace_id)
+    if database_enabled():
+        create_tables()
+        with SessionLocal() as session:
+            documents = DocumentRepository(session).list_for_workspace(workspace_id)
+        return {"documents": [{"id": item.id, "workspace_id": item.workspace_id, "filename": item.filename, "status": item.status, "page_count": item.page_count, "chunk_count": item.chunk_count} for item in documents]}
     return {"documents": [doc for doc in read_documents() if doc.get("workspace_id", DEFAULT_WORKSPACE) == workspace_id]}
 
 

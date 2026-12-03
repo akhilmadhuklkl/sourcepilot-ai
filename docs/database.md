@@ -9,4 +9,4 @@ Core tables:
 - `conversations`
 - `messages`
 
-Repository classes now isolate database operations from the API. The remaining migration task is switching each endpoint from JSON fallback calls to these repositories once PostgreSQL is running.
+Repository classes now isolate database operations from the API. Set `PERSISTENCE_MODE=sqlalchemy` to use the database-backed document endpoints; JSON remains the default fallback for local development.
