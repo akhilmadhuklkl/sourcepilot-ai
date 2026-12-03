@@ -16,7 +16,7 @@ def check_qdrant() -> dict[str, str | bool]:
         response = httpx.get(f"{url}/", timeout=3)
         response.raise_for_status()
         return {"ok": True, "status": "reachable", "url": url}
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return {"ok": False, "status": str(error), "url": url}
 
 
@@ -30,7 +30,7 @@ def check_pdf_extraction() -> dict[str, str | bool]:
         writer.write(output)
         page_count = len(PdfReader(BytesIO(output.getvalue())).pages)
         return {"ok": page_count == 1, "status": "pypdf extraction ready"}
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return {"ok": False, "status": str(error)}
 
 
