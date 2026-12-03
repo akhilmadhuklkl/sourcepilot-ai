@@ -6,13 +6,14 @@ Ask your documents. Verify every answer.
 
 SourcePilot AI is a citation-first document Q&A workspace. It will let users upload PDFs, ask questions, inspect the evidence behind each answer, and receive a clear refusal when the documents do not contain enough information.
 
-## Planned stack
+## Current stack
 
-- Web: Next.js, TypeScript, Tailwind CSS, shadcn/ui
+- Web: Next.js 16, TypeScript, custom responsive UI
 - API: FastAPI, Python, Pydantic
-- Retrieval: LlamaIndex, Qdrant, PostgreSQL
-- Documents: pypdf and Unstructured
-- AI: Vercel AI SDK with configurable model providers
+- Retrieval: Qdrant REST API, PostgreSQL
+- Documents: pypdf with page metadata and overlapping chunks
+- AI: Google Gemini API for embeddings and grounded answers
+- No Streamlit dependency
 
 ## Features
 
@@ -30,7 +31,7 @@ SourcePilot AI is a citation-first document Q&A workspace. It will let users upl
 
 ## Configuration
 
-Copy `.env.example` to `.env` and configure the values needed for the feature you are using. For local development, keep `AUTH_REQUIRED=false` and `PERSISTENCE_MODE=json`. For database-backed runs, use `PERSISTENCE_MODE=sqlalchemy` and start PostgreSQL and Qdrant with Docker Compose.
+Copy `services/api/.env.example` to `services/api/.env` and set `GEMINI_API_KEY`. For local development, keep `AUTH_REQUIRED=false` and `PERSISTENCE_MODE=json`. For database-backed runs, use `PERSISTENCE_MODE=sqlalchemy` and start PostgreSQL and Qdrant with Docker Compose.
 
 ## Testing
 
@@ -62,13 +63,18 @@ docs           Architecture and product documentation
 Prerequisites: Node.js 22+, pnpm 10+, Python 3.12+, Docker Desktop, and Git.
 
 ```bash
-pnpm install
+corepack pnpm install
 docker compose up -d postgres qdrant
-pnpm dev
+corepack pnpm --filter @sourcepilot/web dev
+
+# In another terminal
+cd services/api
+$env:PYTHONPATH="src"
+\.venv\Scripts\python.exe -m uvicorn sourcepilot_api.main:app --host 127.0.0.1 --port 8001 --app-dir src
 ```
 
-The web app runs on `http://localhost:3000` and the API runs on `http://localhost:8000`.
+The web app runs on `http://localhost:3000`, the API on `http://localhost:8001`, and API docs on `http://localhost:8001/docs`.
 
 ## Status
 
-Foundation in progress.
+Core upload, indexing, retrieval, grounded answering, citations, evaluation metrics, and local development flows are working. Deployment remains separate.
