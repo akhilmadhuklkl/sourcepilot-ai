@@ -18,6 +18,7 @@ from sourcepilot_api.auth import (
 from sourcepilot_api.database import SessionLocal, create_tables
 from sourcepilot_api.evaluation import EvaluationCase, score_case, summarize_scores
 from sourcepilot_api.ingestion import TextChunk, chunk_pages, extract_pages, save_manifest
+from sourcepilot_api.observability import metrics, observe_request
 from sourcepilot_api.repositories import ConversationRepository, DocumentRepository, UserRepository
 from sourcepilot_api.vector_store import VectorStore
 
@@ -38,6 +39,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.middleware("http")(observe_request)
 vector_store: VectorStore | None = None
 
 
@@ -143,6 +145,11 @@ def readiness() -> dict[str, str]:
     if database_enabled():
         create_tables()
     return {"status": "ready", "persistence": "sqlalchemy" if database_enabled() else "json"}
+
+
+@app.get("/metrics")
+def application_metrics() -> dict:
+    return metrics()
 
 
 @app.get("/conversations")
