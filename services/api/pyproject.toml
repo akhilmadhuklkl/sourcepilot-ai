@@ -12,6 +12,7 @@ dependencies = [
   "alembic>=1.15",
   "pymupdf>=1.25",
   "qdrant-client>=1.14",
+  "openai>=1.68",
   "python-multipart>=0.0.20"
 ]
 
