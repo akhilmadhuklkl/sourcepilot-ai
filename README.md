@@ -55,6 +55,12 @@ To start both local services from one PowerShell command:
 .\scripts\start-local.ps1
 ```
 
+Stop both services with:
+
+```powershell
+.\scripts\stop-local.ps1
+```
+
 ## Project documentation
 
 - [Architecture](docs/architecture.md)
