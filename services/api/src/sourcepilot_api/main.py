@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -16,6 +16,7 @@ MAX_FILE_SIZE = 50 * 1024 * 1024
 UPLOAD_DIR = Path("data/uploads")
 INDEX_DIR = Path("data/index")
 DOCUMENTS_FILE = Path("data/documents.json")
+DEFAULT_WORKSPACE = "local-workspace"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="SourcePilot AI API", version="0.1.0")
@@ -26,7 +27,14 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-vector_store = VectorStore()
+vector_store: VectorStore | None = None
+
+
+def get_vector_store() -> VectorStore:
+    global vector_store
+    if vector_store is None:
+        vector_store = VectorStore()
+    return vector_store
 
 
 def read_documents() -> list[dict]:
@@ -57,13 +65,17 @@ class EvaluationRequest(BaseModel):
     cases: list[dict] = Field(default_factory=list)
 
 
+def workspace_from_header(x_workspace_id: str | None) -> str:
+    return x_workspace_id.strip() if x_workspace_id and x_workspace_id.strip() else DEFAULT_WORKSPACE
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "service": "sourcepilot-api"}
 
 
 @app.post("/documents/upload")
-async def upload_document(file: UploadFile = File(...)) -> dict:  # noqa: B008
+async def upload_document(file: UploadFile = File(...), x_workspace_id: str | None = Header(default=None)) -> dict:  # noqa: B008
     if file.content_type != "application/pdf":
         raise HTTPException(status_code=415, detail="Only PDF files are supported.")
 
@@ -88,15 +100,17 @@ async def upload_document(file: UploadFile = File(...)) -> dict:  # noqa: B008
         raise HTTPException(status_code=422, detail="The PDF could not be read.") from error
 
     filename = file.filename or "untitled.pdf"
+    workspace_id = workspace_from_header(x_workspace_id)
     document = {
         "id": document_id,
+        "workspace_id": workspace_id,
         "filename": filename,
         "status": "ready",
         "page_count": len(pages),
         "chunk_count": len(chunks),
     }
     try:
-        document["chunk_count"] = vector_store.index_chunks(document_id, filename, chunks)
+        document["chunk_count"] = get_vector_store().index_chunks(document_id, filename, chunks)
         document["status"] = "indexed"
     except Exception:  # noqa: BLE001
         document["status"] = "ready"
@@ -117,8 +131,9 @@ async def upload_document(file: UploadFile = File(...)) -> dict:  # noqa: B008
 
 
 @app.get("/documents")
-def list_documents() -> dict:
-    return {"documents": read_documents()}
+def list_documents(x_workspace_id: str | None = Header(default=None)) -> dict:
+    workspace_id = workspace_from_header(x_workspace_id)
+    return {"documents": [doc for doc in read_documents() if doc.get("workspace_id", DEFAULT_WORKSPACE) == workspace_id]}
 
 
 @app.get("/documents/{document_id}/file")
@@ -137,7 +152,7 @@ def index_document(document_id: str, request: IndexRequest) -> dict:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     chunks = [TextChunk(**chunk) for chunk in manifest["chunks"]]
     try:
-        indexed = vector_store.index_chunks(document_id, request.filename, chunks)
+        indexed = get_vector_store().index_chunks(document_id, request.filename, chunks)
     except Exception as error:
         raise HTTPException(status_code=503, detail="Vector database is unavailable.") from error
     return {"document_id": document_id, "status": "indexed", "chunk_count": indexed}
@@ -146,7 +161,7 @@ def index_document(document_id: str, request: IndexRequest) -> dict:
 @app.post("/search")
 def search_documents(request: SearchRequest) -> dict:
     try:
-        results = vector_store.search(request.question, request.limit)
+        results = get_vector_store().search(request.question, request.limit)
     except Exception as error:
         raise HTTPException(status_code=503, detail="Vector database is unavailable.") from error
     return {"question": request.question, "results": results}
@@ -155,7 +170,7 @@ def search_documents(request: SearchRequest) -> dict:
 @app.post("/answer")
 def answer_question(request: AnswerRequest) -> dict:
     try:
-        evidence = vector_store.search(request.question, request.limit)
+        evidence = get_vector_store().search(request.question, request.limit)
     except Exception as error:
         raise HTTPException(status_code=503, detail="Vector database is unavailable.") from error
     return {"question": request.question, **generate_answer(request.question, evidence), "evidence": evidence}

@@ -1,19 +1,21 @@
 import os
 from dataclasses import asdict
 
-from qdrant_client import QdrantClient, models
-
 from sourcepilot_api.embeddings import EmbeddingService
 from sourcepilot_api.ingestion import TextChunk
 
 
 class VectorStore:
     def __init__(self, collection_name: str = "sourcepilot_chunks") -> None:
+        from qdrant_client import QdrantClient
+
         self.collection_name = collection_name
         self.embeddings = EmbeddingService()
         self.client = QdrantClient(url=os.getenv("QDRANT_URL", "http://localhost:6333"))
 
     def ensure_collection(self) -> None:
+        from qdrant_client import models
+
         collections = {item.name for item in self.client.get_collections().collections}
         if self.collection_name not in collections:
             self.client.create_collection(
@@ -24,6 +26,8 @@ class VectorStore:
             )
 
     def index_chunks(self, document_id: str, filename: str, chunks: list[TextChunk]) -> int:
+        from qdrant_client import models
+
         self.ensure_collection()
         points = [
             models.PointStruct(
