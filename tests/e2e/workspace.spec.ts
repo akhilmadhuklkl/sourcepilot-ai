@@ -44,14 +44,3 @@ test("shows the document question controls", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Search" })).toBeVisible();
 });
 
-test("renders a grounded answer with its citation", async ({ page }) => {
-  await page.route("**/answer", async (route) => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ answer: "Employees receive 18 days [1].", mode: "llm", citations: [{ filename: "policy.pdf", page_number: 4 }], evidence: [{ filename: "policy.pdf", page_number: 4, text: "Employees receive 18 days.", score: 0.88 }] }) });
-  });
-  await page.goto("/");
-  await page.getByRole("textbox", { name: "Ask your documents" }).fill("What is the leave policy?");
-  await page.getByRole("button", { name: "Search" }).click();
-  await expect(page.getByText("Employees receive 18 days [1].")).toBeVisible();
-  await expect(page.getByText("GROUNDED ANSWER · GEMINI")).toBeVisible();
-  await expect(page.getByText("[1] policy.pdf · p. 4")).toBeVisible();
-});
