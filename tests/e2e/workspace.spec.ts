@@ -31,3 +31,9 @@ test("shows the evaluation cockpit", async ({ page }) => {
   await expect(page.getByText("Hit rate@3")).toBeVisible();
   await expect(page.getByText("Citation coverage")).toBeVisible();
 });
+
+test("shows the document question controls", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("textbox", { name: "Ask your documents" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Search" })).toBeVisible();
+});
