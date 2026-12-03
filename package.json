@@ -1,0 +1,14 @@
+{
+  "name": "sourcepilot-ai",
+  "private": true,
+  "packageManager": "pnpm@10.12.4",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @sourcepilot/web --filter @sourcepilot/api dev",
+    "lint": "pnpm --filter @sourcepilot/web lint",
+    "typecheck": "pnpm --filter @sourcepilot/web typecheck",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2"
+  }
+}

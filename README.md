@@ -20,6 +20,18 @@ services/api   FastAPI backend
 docs           Architecture and product documentation
 ```
 
+## Local development
+
+Prerequisites: Node.js 22+, pnpm 10+, Python 3.12+, Docker Desktop, and Git.
+
+```bash
+pnpm install
+docker compose up -d postgres qdrant
+pnpm dev
+```
+
+The web app runs on `http://localhost:3000` and the API runs on `http://localhost:8000`.
+
 ## Status
 
-Initial repository setup.
+Foundation in progress.
