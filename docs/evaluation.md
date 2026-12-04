@@ -15,4 +15,4 @@ The starter benchmark is stored at `services/api/evals/starter_benchmark.json`. 
 - `extractive-api-fallback`: Gemini was temporarily unavailable
 - `refusal`: the retrieved evidence was insufficient
 
-Latency is also logged by the API without logging document text, credentials, or API keys. A future benchmark can add faithfulness, token usage, and cost once provider usage metadata is available.
+Latency is also logged by the API without logging document text, credentials, or API keys. The `GET /metrics` endpoint aggregates Gemini-reported prompt, candidate, and total token counts without retaining prompt or answer text. Provider-specific pricing is intentionally not hard-coded; calculate cost externally using the provider's current pricing.

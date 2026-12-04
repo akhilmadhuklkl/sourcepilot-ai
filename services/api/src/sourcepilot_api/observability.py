@@ -7,6 +7,7 @@ from fastapi import Request
 logger = logging.getLogger("sourcepilot.api")
 request_counts: Counter[str] = Counter()
 request_durations_ms: list[float] = []
+model_usage: Counter[str] = Counter()
 
 
 async def observe_request(request: Request, call_next):
@@ -22,4 +23,12 @@ async def observe_request(request: Request, call_next):
 
 def metrics() -> dict:
     average = round(sum(request_durations_ms) / len(request_durations_ms), 2) if request_durations_ms else 0.0
-    return {"requests": dict(request_counts), "total_requests": sum(request_counts.values()), "average_latency_ms": average}
+    return {"requests": dict(request_counts), "total_requests": sum(request_counts.values()), "average_latency_ms": average, "model_usage": dict(model_usage)}
+
+
+def record_model_usage(usage: dict) -> None:
+    """Aggregate provider-reported token counts without retaining prompt or answer text."""
+    for key in ("prompt_token_count", "candidates_token_count", "total_token_count"):
+        value = usage.get(key)
+        if isinstance(value, int) and value >= 0:
+            model_usage[key] += value

@@ -22,7 +22,7 @@ from sourcepilot_api.database import SessionLocal, create_tables
 from sourcepilot_api.diagnostics import system_status
 from sourcepilot_api.evaluation import EvaluationCase, score_case, summarize_scores
 from sourcepilot_api.ingestion import TextChunk, chunk_pages, extract_pages, save_manifest
-from sourcepilot_api.observability import metrics, observe_request
+from sourcepilot_api.observability import metrics, observe_request, record_model_usage
 from sourcepilot_api.repositories import ConversationRepository, DocumentRepository, UserRepository
 from sourcepilot_api.security import allow_request, is_pdf_signature, safe_filename
 from sourcepilot_api.vector_store import VectorStore
@@ -367,6 +367,7 @@ def answer_question(request: AnswerRequest, user: dict = Depends(require_user)) 
         logger.exception("answer_search_failed")
         raise HTTPException(status_code=503, detail="Vector database is unavailable.") from error
     result = {"question": request.question, **generate_answer(request.question, evidence), "evidence": evidence}
+    record_model_usage(result.get("usage", {}))
     result["latency_ms"] = round((time.perf_counter() - started_at) * 1000, 2)
     logger.info("answer_completed mode=%s evidence_count=%d latency_ms=%.2f", result.get("mode", "unknown"), len(evidence), result["latency_ms"])
     if database_enabled():
