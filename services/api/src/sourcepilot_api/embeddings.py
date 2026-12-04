@@ -14,10 +14,13 @@ class EmbeddingService:
     def embed(self, text: str) -> list[float]:
         if self.api_key:
             from google import genai
+            from google.genai import types
 
             with genai.Client(api_key=self.api_key) as client:
                 response = client.models.embed_content(
-                    model=os.getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001"), contents=text
+                    model=os.getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001"),
+                    contents=text,
+                    config=types.EmbedContentConfig(output_dimensionality=self.dimensions),
                 )
             values = list(response.embeddings[0].values)
             self.dimensions = len(values)
