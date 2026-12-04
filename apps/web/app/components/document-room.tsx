@@ -10,6 +10,7 @@ type Document = { id: string; filename: string; page_count: number; chunk_count:
 
 export function DocumentRoom() {
   const [documents, setDocuments] = useState<Document[]>([]);
+  const [message, setMessage] = useState("");
   const load = useCallback(async () => {
     try {
       const response = await fetch(`${API_URL}/documents`, { cache: "no-store", headers: getAuthHeaders() });
@@ -23,8 +24,8 @@ export function DocumentRoom() {
   async function remove(documentId: string) {
     if (!window.confirm("Delete this document and its indexed evidence?")) return;
     const response = await fetch(`${API_URL}/documents/${documentId}`, { method: "DELETE", headers: getAuthHeaders() });
-    if (response.ok) void load();
+    if (response.ok) { setMessage("Document deleted."); void load(); } else { setMessage("Could not delete this document."); }
   }
 
-  return <section className="document-grid" id="documents">{documents.map((doc, index) => <article className="document-card" key={doc.id}><div className={`file-icon ${["blue", "violet", "amber"][index % 3]}`}><FileText size={22} /></div><h3>{doc.filename}</h3><p>{doc.page_count} pages · {doc.chunk_count} chunks</p><div className="card-footer"><span className={`ready-dot ${doc.status !== "indexed" ? "pending-dot" : ""}`} /> {doc.status === "indexed" ? "Indexed" : "Ready"} <span className="open-link">Open <ArrowUpRight size={13} /></span><button className="delete-link" type="button" aria-label={`Delete ${doc.filename}`} onClick={() => void remove(doc.id)}><Trash2 size={13} /></button></div></article>)}<UploadDropzone onUploaded={() => void load()} /></section>;
+  return <section className="document-grid" id="documents">{message && <p className="document-message" role="status">{message}</p>}{documents.map((doc, index) => <article className="document-card" key={doc.id}><div className={`file-icon ${["blue", "violet", "amber"][index % 3]}`}><FileText size={22} /></div><h3>{doc.filename}</h3><p>{doc.page_count} pages · {doc.chunk_count} chunks</p><div className="card-footer"><span className={`ready-dot ${doc.status !== "indexed" ? "pending-dot" : ""}`} /> {doc.status === "indexed" ? "Indexed" : "Ready"} <span className="open-link">Open <ArrowUpRight size={13} /></span><button className="delete-link" type="button" aria-label={`Delete ${doc.filename}`} onClick={() => void remove(doc.id)}><Trash2 size={13} /></button></div></article>)}<UploadDropzone onUploaded={() => void load()} /></section>;
 }
