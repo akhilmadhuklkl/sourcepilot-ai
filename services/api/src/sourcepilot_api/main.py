@@ -261,7 +261,7 @@ async def upload_document(file: UploadFile = File(...), x_workspace_id: str | No
     if database_enabled():
         create_tables()
         with SessionLocal() as session:
-            DocumentRepository(session).create(workspace_id, filename, len(pages), document["chunk_count"], document["status"])
+            DocumentRepository(session).create(workspace_id, filename, len(pages), document["chunk_count"], document["status"], document_id=document_id)
     else:
         write_documents([document, *read_documents()])
 
