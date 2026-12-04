@@ -34,6 +34,14 @@ class DocumentRepository:
         self.session.commit()
         return document
 
+    def delete(self, document_id: str, workspace_id: str) -> bool:
+        document = self.session.scalar(select(Document).where(Document.id == document_id, Document.workspace_id == workspace_id))
+        if document is None:
+            return False
+        self.session.delete(document)
+        self.session.commit()
+        return True
+
 
 class ConversationRepository:
     def __init__(self, session: Session) -> None:

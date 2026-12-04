@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, FileText } from "lucide-react";
+import { ArrowUpRight, FileText, Trash2 } from "lucide-react";
 import { UploadDropzone } from "./upload-dropzone";
 import { getAuthHeaders } from "../lib/auth-client";
 
@@ -20,5 +20,11 @@ export function DocumentRoom() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(); }, [load]);
 
-  return <section className="document-grid" id="documents">{documents.map((doc, index) => <article className="document-card" key={doc.id}><div className={`file-icon ${["blue", "violet", "amber"][index % 3]}`}><FileText size={22} /></div><h3>{doc.filename}</h3><p>{doc.page_count} pages · {doc.chunk_count} chunks</p><div className="card-footer"><span className={`ready-dot ${doc.status !== "indexed" ? "pending-dot" : ""}`} /> {doc.status === "indexed" ? "Indexed" : "Ready"} <span className="open-link">Open <ArrowUpRight size={13} /></span></div></article>)}<UploadDropzone onUploaded={() => void load()} /></section>;
+  async function remove(documentId: string) {
+    if (!window.confirm("Delete this document and its indexed evidence?")) return;
+    const response = await fetch(`${API_URL}/documents/${documentId}`, { method: "DELETE", headers: getAuthHeaders() });
+    if (response.ok) void load();
+  }
+
+  return <section className="document-grid" id="documents">{documents.map((doc, index) => <article className="document-card" key={doc.id}><div className={`file-icon ${["blue", "violet", "amber"][index % 3]}`}><FileText size={22} /></div><h3>{doc.filename}</h3><p>{doc.page_count} pages · {doc.chunk_count} chunks</p><div className="card-footer"><span className={`ready-dot ${doc.status !== "indexed" ? "pending-dot" : ""}`} /> {doc.status === "indexed" ? "Indexed" : "Ready"} <span className="open-link">Open <ArrowUpRight size={13} /></span><button className="delete-link" type="button" aria-label={`Delete ${doc.filename}`} onClick={() => void remove(doc.id)}><Trash2 size={13} /></button></div></article>)}<UploadDropzone onUploaded={() => void load()} /></section>;
 }

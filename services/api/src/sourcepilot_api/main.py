@@ -298,6 +298,29 @@ def document_file(document_id: str, user: dict = Depends(require_user)) -> FileR
     return FileResponse(path, media_type="application/pdf")
 
 
+@app.delete("/documents/{document_id}")
+def delete_document(document_id: str, x_workspace_id: str | None = Header(default=None), user: dict = Depends(require_user)) -> dict:  # noqa: B008
+    workspace_id = workspace_from_header(x_workspace_id)
+    try:
+        get_vector_store().delete_document(document_id)
+    except Exception as error:
+        logger.exception("document_vector_delete_failed")
+        raise HTTPException(status_code=503, detail="Vector database is unavailable.") from error
+    (UPLOAD_DIR / f"{document_id}.pdf").unlink(missing_ok=True)
+    (INDEX_DIR / f"{document_id}.json").unlink(missing_ok=True)
+    if database_enabled():
+        create_tables()
+        with SessionLocal() as session:
+            deleted = DocumentRepository(session).delete(document_id, workspace_id)
+    else:
+        documents = read_documents()
+        deleted = any(doc.get("id") == document_id and doc.get("workspace_id", DEFAULT_WORKSPACE) == workspace_id for doc in documents)
+        write_documents([doc for doc in documents if doc.get("id") != document_id])
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    return {"document_id": document_id, "status": "deleted"}
+
+
 @app.post("/documents/{document_id}/index")
 def index_document(document_id: str, request: IndexRequest, user: dict = Depends(require_user)) -> dict:  # noqa: B008
     manifest_path = INDEX_DIR / f"{document_id}.json"

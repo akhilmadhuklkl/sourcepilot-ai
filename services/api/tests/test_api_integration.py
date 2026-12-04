@@ -26,6 +26,17 @@ def test_system_status_contract(monkeypatch) -> None:
     assert set(result.json()["checks"]) == {"gemini", "qdrant", "pdf_extraction"}
 
 
+def test_delete_document_returns_not_found_safely(monkeypatch, tmp_path: Path) -> None:
+    class FakeStore:
+        def delete_document(self, document_id: str) -> None:
+            return None
+
+    monkeypatch.setattr(main, "get_vector_store", lambda: FakeStore())
+    monkeypatch.setattr(main, "DOCUMENTS_FILE", tmp_path / "documents.json")
+    result = TestClient(main.app).delete("/documents/missing-document")
+    assert result.status_code == 404
+
+
 def test_register_login_and_current_user(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setattr(main, "USERS_FILE", tmp_path / "users.json")
     client = TestClient(main.app)

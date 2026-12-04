@@ -38,3 +38,12 @@ class VectorStore:
         if response.status_code >= 400:
             raise RuntimeError(f"Qdrant query failed ({response.status_code}): {response.text[:500]}")
         return [{"score": hit.get("score", 0), **(hit.get("payload") or {})} for hit in response.json().get("result", {}).get("points", [])]
+
+    def delete_document(self, document_id: str) -> None:
+        self.ensure_collection()
+        response = httpx.post(
+            f"{self.base_url}/collections/{self.collection_name}/points/delete",
+            json={"filter": {"must": [{"key": "document_id", "match": {"value": document_id}}]}},
+            timeout=30,
+        )
+        response.raise_for_status()
