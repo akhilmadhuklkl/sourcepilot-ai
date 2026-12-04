@@ -12,6 +12,7 @@ The local API runs at `http://localhost:8001`; interactive OpenAPI docs are avai
 - `GET /documents` — lists indexed documents for the current workspace.
 - `POST /documents/upload` — accepts a PDF up to 50 MB, extracts page text, chunks it, and indexes it.
 - `GET /documents/{document_id}/file` — serves the original PDF for evidence viewing.
+- `DELETE /documents/{document_id}` — removes the PDF, extracted manifest, database/JSON record, and indexed Qdrant vectors.
 
 ## Questions
 
