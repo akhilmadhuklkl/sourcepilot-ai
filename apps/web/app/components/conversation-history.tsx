@@ -9,6 +9,7 @@ type Conversation = { id: string; title: string; message_count: number };
 
 export function ConversationHistory() {
   const [items, setItems] = useState<Conversation[]>([]);
-  useEffect(() => { fetch(`${API_URL}/conversations`, { headers: getAuthHeaders() }).then((response) => response.ok ? response.json() : { conversations: [] }).then((data) => setItems(data.conversations ?? [])).catch(() => setItems([])); }, []);
-  return <section className="history-card"><div className="history-title"><span><History size={15} /> Recent research</span><small>{items.length} sessions</small></div>{items.length === 0 ? <p className="history-empty">Your answered questions will appear here.</p> : <div className="history-list">{items.slice(0, 4).map((item) => <div className="history-item" key={item.id}><strong>{item.title}</strong><span>{item.message_count} message{item.message_count === 1 ? "" : "s"}</span></div>)}</div>}</section>;
+  const [error, setError] = useState(false);
+  useEffect(() => { fetch(`${API_URL}/conversations`, { headers: getAuthHeaders() }).then((response) => { if (!response.ok) throw new Error("history unavailable"); return response.json(); }).then((data) => setItems(data.conversations ?? [])).catch(() => { setItems([]); setError(true); }); }, []);
+  return <section className="history-card"><div className="history-title"><span><History size={15} /> Recent research</span><small>{items.length} sessions</small></div>{error ? <p className="history-empty">History unavailable while the backend is offline.</p> : items.length === 0 ? <p className="history-empty">Your answered questions will appear here.</p> : <div className="history-list">{items.slice(0, 4).map((item) => <div className="history-item" key={item.id}><strong>{item.title}</strong><span>{item.message_count} message{item.message_count === 1 ? "" : "s"}</span></div>)}</div>}</section>;
 }
