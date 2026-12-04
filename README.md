@@ -55,6 +55,12 @@ Run the starter benchmark against the live API with:
 .\scripts\run-benchmark.ps1
 ```
 
+Run the complete verification workflow with:
+
+```powershell
+.\scripts\verify-project.ps1
+```
+
 To start both local services from one PowerShell command:
 
 ```powershell
