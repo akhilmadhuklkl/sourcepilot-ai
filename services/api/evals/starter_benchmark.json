@@ -1,0 +1,17 @@
+[
+  {
+    "question": "What is the name of the course mentioned in the document?",
+    "expected_keywords": ["Agentic AI", "LangGraph", "CrewAI", "AutoGen", "BeeAI"],
+    "expected_page": 1
+  },
+  {
+    "question": "Which platform authorized or delivered the course?",
+    "expected_keywords": ["Coursera"],
+    "expected_page": 1
+  },
+  {
+    "question": "Which organization is associated with the course?",
+    "expected_keywords": ["IBM"],
+    "expected_page": 1
+  }
+]

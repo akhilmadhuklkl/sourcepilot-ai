@@ -8,6 +8,8 @@ SourcePilot measures retrieval and answer quality with a small, repeatable quest
 
 The API endpoint is `POST /evaluation/score`. Live answer requests also return `latency_ms` and a `mode` field:
 
+The starter benchmark is stored at `services/api/evals/starter_benchmark.json`. It contains three page-grounded questions for the sample certificate PDF and can be expanded with additional documents.
+
 - `llm`: Gemini generated the grounded answer
 - `extractive-development-fallback`: no Gemini key was configured
 - `extractive-api-fallback`: Gemini was temporarily unavailable
