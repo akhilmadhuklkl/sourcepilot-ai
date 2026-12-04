@@ -15,7 +15,7 @@ export function DocumentRoom() {
     try {
       const response = await fetch(`${API_URL}/documents`, { cache: "no-store", headers: getAuthHeaders() });
       if (response.ok) setDocuments((await response.json()).documents ?? []);
-    } catch { /* API may still be starting. */ }
+    } catch { setMessage("Backend unavailable. Start the API to load documents."); }
   }, []);
   // Load the external document collection after the browser mounts.
   // eslint-disable-next-line react-hooks/set-state-in-effect
