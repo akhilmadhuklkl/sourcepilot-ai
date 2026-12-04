@@ -30,5 +30,6 @@
 .delete-link:disabled { opacity:.45; cursor:wait; }
 .document-summary { grid-column:1 / -1; color:var(--muted); font-size:10px; margin:0; }.document-summary strong { color:var(--ink); font-size:13px; }
 .text-button { text-decoration:none; }
+.ghost-button { text-decoration:none; }
 .answer-meta { display:flex; align-items:center; justify-content:space-between; gap:10px; }.copy-answer { border:0; background:transparent; color:var(--blue); cursor:pointer; display:flex; align-items:center; gap:4px; font-size:10px; font-weight:700; padding:0; }
 .answer-actions { display:flex; align-items:center; gap:10px; }

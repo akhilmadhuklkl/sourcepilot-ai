@@ -20,7 +20,7 @@ export default function Home() {
       </aside>
 
       <section className="content" id="workspace">
-        <header className="topbar"><div><p className="eyebrow">RESEARCH WORKSPACE</p><h1>Good morning, Akhil</h1></div><div className="top-actions"><ServiceStatus /><AuthPanel /><button className="ghost-button"><Plus size={16} /> New collection</button></div></header>
+        <header className="topbar"><div><p className="eyebrow">RESEARCH WORKSPACE</p><h1>Good morning, Akhil</h1></div><div className="top-actions"><ServiceStatus /><AuthPanel /><a className="ghost-button" href="#documents"><Plus size={16} /> Add documents</a></div></header>
         <section className="hero-card"><div><span className="pill">Evidence-first answers</span><h2>Ask your documents.<br /><em>Verify every answer.</em></h2><p>Upload your source material and explore grounded answers with page-level citations.</p></div><div className="hero-orbit"><span>PDF</span><span>⌁</span><span>AI</span></div></section>
 
         <div className="section-heading"><div><p className="eyebrow">YOUR SOURCES</p><h2>Document room</h2></div><a className="text-button" href="#documents">View all <ArrowUpRight size={15} /></a></div>
