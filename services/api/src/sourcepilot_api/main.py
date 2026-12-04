@@ -62,8 +62,14 @@ def database_enabled() -> bool:
 
 
 def validate_runtime_config() -> None:
-    if os.getenv("APP_ENV", "development").lower() == "production" and not database_enabled():
+    if os.getenv("APP_ENV", "development").lower() != "production":
+        return
+    if not database_enabled():
         raise RuntimeError("Production requires PERSISTENCE_MODE=sqlalchemy.")
+    if os.getenv("AUTH_REQUIRED", "false").lower() != "true":
+        raise RuntimeError("Production requires AUTH_REQUIRED=true.")
+    if not os.getenv("JWT_SECRET") or os.getenv("JWT_SECRET") == "local-development-secret-change-me":
+        raise RuntimeError("Production requires a non-default JWT_SECRET.")
 
 
 def read_documents() -> list[dict]:

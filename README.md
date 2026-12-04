@@ -33,6 +33,8 @@ SourcePilot AI is a citation-first document Q&A workspace. It will let users upl
 
 Copy `services/api/.env.example` to `services/api/.env` and set `GEMINI_API_KEY`. For local development, keep `AUTH_REQUIRED=false` and `PERSISTENCE_MODE=json`. For database-backed runs, use `PERSISTENCE_MODE=sqlalchemy` and start PostgreSQL and Qdrant with Docker Compose.
 
+Production safety: set `APP_ENV=production`, `PERSISTENCE_MODE=sqlalchemy`, `AUTH_REQUIRED=true`, and a long random `JWT_SECRET`. The API refuses health/readiness checks when production authentication or persistence is not configured. Revoke any previously exposed Gemini key before adding its replacement to a secret manager.
+
 ## Testing
 
 ```bash
