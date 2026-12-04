@@ -26,6 +26,7 @@ def generate_answer(question: str, evidence: list[dict]) -> dict:
             "grounded": True,
             "citations": citations,
             "mode": "extractive-development-fallback",
+            "usage": {},
         }
 
     from google import genai
@@ -47,15 +48,23 @@ Evidence:
             )
         answer = response.text or REFUSAL
         mode = "llm"
+        usage_metadata = getattr(response, "usage_metadata", None)
+        usage = {
+            key: getattr(usage_metadata, key)
+            for key in ("prompt_token_count", "candidates_token_count", "total_token_count")
+            if usage_metadata is not None and getattr(usage_metadata, key, None) is not None
+        }
     except Exception as error:  # noqa: BLE001 - provider SDK errors vary by transport and status.
         logger.warning("gemini_answer_failed error_type=%s code=%s message=%s", type(error).__name__, getattr(error, "code", None), str(error)[:200])
         # Keep the document workflow usable when Gemini is temporarily
         # unavailable; never invent an answer outside retrieved evidence.
         answer = f"The most relevant evidence says: {strong_evidence[0].get('text', '')}"
         mode = "extractive-api-fallback"
+        usage = {}
     return {
         "answer": answer,
         "grounded": True,
         "citations": citations,
         "mode": mode,
+        "usage": usage,
     }

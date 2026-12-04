@@ -24,7 +24,7 @@ The local API runs at `http://localhost:8001`; interactive OpenAPI docs are avai
 }
 ```
 
-The response includes `answer`, `grounded`, `mode`, `citations`, `evidence`, and `latency_ms`. Answer modes are `llm`, `extractive-development-fallback`, `extractive-api-fallback`, or `refusal`.
+The response includes `answer`, `grounded`, `mode`, `citations`, `evidence`, `latency_ms`, and optional Gemini `usage` token counts. Answer modes are `llm`, `extractive-development-fallback`, `extractive-api-fallback`, or `refusal`.
 
 ## Evaluation
 
