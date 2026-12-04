@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
+from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -34,6 +35,7 @@ CONVERSATIONS_FILE = Path("data/conversations.json")
 USERS_FILE = Path("data/users.json")
 DEFAULT_WORKSPACE = "local-workspace"
 logger = logging.getLogger("sourcepilot.api")
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="SourcePilot AI API", version="0.1.0")
