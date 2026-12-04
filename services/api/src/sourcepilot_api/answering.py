@@ -1,8 +1,10 @@
+import logging
 import os
 
 from sourcepilot_api.security import sanitize_evidence
 
 REFUSAL = "I don't know based on the uploaded documents."
+logger = logging.getLogger("sourcepilot.answering")
 
 
 def generate_answer(question: str, evidence: list[dict]) -> dict:
@@ -45,7 +47,8 @@ Evidence:
             )
         answer = response.text or REFUSAL
         mode = "llm"
-    except Exception:  # noqa: BLE001 - provider SDK errors vary by transport and status.
+    except Exception as error:  # noqa: BLE001 - provider SDK errors vary by transport and status.
+        logger.warning("gemini_answer_failed error_type=%s", type(error).__name__)
         # Keep the document workflow usable when Gemini is temporarily
         # unavailable; never invent an answer outside retrieved evidence.
         answer = f"The most relevant evidence says: {strong_evidence[0].get('text', '')}"
