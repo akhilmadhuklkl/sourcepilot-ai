@@ -43,7 +43,7 @@ Evidence:
     try:
         with genai.Client(api_key=api_key) as client:
             response = client.models.generate_content(
-                model=os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash"), contents=prompt
+                model=os.getenv("GEMINI_CHAT_MODEL", "gemini-3.5-flash-lite"), contents=prompt
             )
         answer = response.text or REFUSAL
         mode = "llm"
