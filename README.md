@@ -61,6 +61,12 @@ Run the complete verification workflow with:
 .\scripts\verify-project.ps1
 ```
 
+Verify the PostgreSQL-backed API separately with:
+
+```powershell
+.\scripts\verify-sql.ps1
+```
+
 To start both local services from one PowerShell command:
 
 ```powershell
