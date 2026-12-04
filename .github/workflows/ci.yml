@@ -17,6 +17,13 @@ jobs:
       - name: Prevent tracked environment secrets
         shell: bash
         run: test -z "$(git ls-files '*.env' | grep -vE '(^|/)\.env\.example$' || true)"
+      - name: Scan tracked files for common API keys
+        shell: bash
+        run: |
+          if git grep -nE 'AIzaSy[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{20,}' -- ':!*.example'; then
+            echo "Potential API key detected in tracked files"
+            exit 1
+          fi
 
   backend:
     name: Backend checks
