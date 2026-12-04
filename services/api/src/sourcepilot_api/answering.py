@@ -45,7 +45,7 @@ Evidence:
             )
         answer = response.text or REFUSAL
         mode = "llm"
-    except (OSError, RuntimeError, TypeError, ValueError):
+    except Exception:  # noqa: BLE001 - provider SDK errors vary by transport and status.
         # Keep the document workflow usable when Gemini is temporarily
         # unavailable; never invent an answer outside retrieved evidence.
         answer = f"The most relevant evidence says: {strong_evidence[0].get('text', '')}"
