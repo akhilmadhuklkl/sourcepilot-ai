@@ -31,9 +31,11 @@ SourcePilot AI is a citation-first document research workspace. It extracts PDFs
 - Frontend production build: passed
 - Frontend TypeScript check: passed
 - Backend Ruff checks: passed
-- Backend tests: 24 passed
-- Playwright configuration: added; browser execution depends on the local browser policy
-- PostgreSQL/Qdrant runtime: pending Docker Desktop availability
+- Backend tests: 47 passed
+- Playwright E2E tests: 8 passed
+- Smoke verification: passed for frontend, API health, system status, and documents API
+- PostgreSQL/Qdrant runtime: verified locally when Docker Desktop is available
+- Full verification command: `scripts/verify-project.ps1` passed
 
 ## Final local verification
 
@@ -43,6 +45,7 @@ cd services/api
 uv run alembic upgrade head
 uv run pytest
 cd ../..
-pnpm --filter @sourcepilot/web build
-pnpm test:e2e
+corepack pnpm --filter @sourcepilot/web build
+corepack pnpm test:e2e
+powershell -ExecutionPolicy Bypass -File scripts/verify-project.ps1
 ```
