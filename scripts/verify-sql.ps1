@@ -5,6 +5,10 @@ $api = 8010
 docker compose up -d postgres qdrant | Out-Null
 $env:PERSISTENCE_MODE = "sqlalchemy"
 $env:DATABASE_URL = "postgresql+psycopg://postgres:postgres@localhost:5432/sourcepilot"
+$env:PYTHONPATH = "src"
+Push-Location "$root\services\api"
+& ".\.venv\Scripts\python.exe" -m alembic upgrade head
+Pop-Location
 $process = Start-Process -FilePath "$root\services\api\.venv\Scripts\python.exe" -WorkingDirectory "$root\services\api" -ArgumentList "-m uvicorn sourcepilot_api.main:app --host 127.0.0.1 --port $api --app-dir src" -PassThru -WindowStyle Hidden
 try {
   Start-Sleep -Seconds 5
