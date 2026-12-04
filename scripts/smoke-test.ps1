@@ -14,6 +14,9 @@ function Assert-HttpOk([string] $Name, [string] $Url) {
 
 Assert-HttpOk "Frontend" "http://127.0.0.1:3000/" | Out-Null
 Assert-HttpOk "API health" "http://127.0.0.1:8001/health" | Out-Null
+$status = Assert-HttpOk "System status" "http://127.0.0.1:8001/system/status"
+$statusPayload = $status.Content | ConvertFrom-Json
+if (-not $statusPayload.ok) { throw "System status reports an unhealthy dependency" }
 $documents = Assert-HttpOk "Documents API" "http://127.0.0.1:8001/documents"
 $payload = $documents.Content | ConvertFrom-Json
 Write-Host "INFO  Indexed documents: $($payload.documents.Count)" -ForegroundColor Cyan
