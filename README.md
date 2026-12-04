@@ -66,6 +66,7 @@ Stop both services with:
 - [Architecture](docs/architecture.md)
 - [Evaluation](docs/evaluation.md)
 - [Database](docs/database.md)
+- [API reference](docs/api.md)
 - [Workspace isolation](docs/workspace-isolation.md)
 
 ## Repository layout
