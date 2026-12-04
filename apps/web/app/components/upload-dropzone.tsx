@@ -55,11 +55,11 @@ export function UploadDropzone({ onUploaded }: { onUploaded?: () => void }) {
   }
 
   return (
-    <button className={`upload-card upload-${state}${dragging ? " upload-dragging" : ""}`} onClick={() => inputRef.current?.click()} onDragEnter={(event) => { event.preventDefault(); setDragging(true); }} onDragOver={(event) => event.preventDefault()} onDragLeave={() => setDragging(false)} onDrop={handleDrop} type="button">
+    <button className={`upload-card upload-${state}${dragging ? " upload-dragging" : ""}`} onClick={() => inputRef.current?.click()} onDragEnter={(event) => { event.preventDefault(); setDragging(true); }} onDragOver={(event) => event.preventDefault()} onDragLeave={() => setDragging(false)} onDrop={handleDrop} type="button" aria-busy={state === "uploading"} aria-label={state === "uploading" ? "Processing PDF upload" : "Add a PDF document"}>
       <input ref={inputRef} type="file" accept="application/pdf" onChange={upload} hidden />
       {state === "uploading" ? <Loader2 className="spin" size={25} /> : state === "success" ? <CheckCircle2 size={25} /> : state === "error" ? <TriangleAlert size={25} /> : <><Plus size={25} /><FileUp size={0} /></>}
       <strong>{state === "uploading" ? "Processing PDF" : state === "success" ? "Document ready" : state === "error" ? "Upload failed — try again" : dragging ? "Drop PDF here" : "Add a document"}</strong>
-      <span>{message}</span>
+      <span role="status" aria-live="polite">{message}</span>
     </button>
   );
 }
