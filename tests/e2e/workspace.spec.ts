@@ -44,3 +44,11 @@ test("shows the document question controls", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Search" })).toBeVisible();
 });
 
+test("renders the workspace on a mobile viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Good morning, Akhil" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Document room" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Evaluation cockpit" })).toBeVisible();
+});
+
