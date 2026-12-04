@@ -39,9 +39,10 @@ Question: {question}
 Evidence:
 {context}"""
     try:
-        response = genai.Client(api_key=api_key).models.generate_content(
-            model=os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash"), contents=prompt
-        )
+        with genai.Client(api_key=api_key) as client:
+            response = client.models.generate_content(
+                model=os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash"), contents=prompt
+            )
         answer = response.text or REFUSAL
         mode = "llm"
     except (OSError, RuntimeError, TypeError, ValueError):

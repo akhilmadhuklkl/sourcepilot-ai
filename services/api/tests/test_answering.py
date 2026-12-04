@@ -26,6 +26,12 @@ def test_gemini_answer_mode_is_reported(monkeypatch) -> None:
         def __init__(self, **_: object) -> None:
             self.models = FakeModels()
 
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setattr("google.genai.Client", FakeClient)
     result = generate_answer("What is the leave policy?", [{"score": 0.8, "text": "Employees receive 18 days."}])
