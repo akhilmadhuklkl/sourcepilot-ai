@@ -11,6 +11,13 @@ def test_health_and_readiness() -> None:
     assert client.get("/ready").json()["status"] == "ready"
 
 
+def test_metrics_endpoint_returns_request_counters() -> None:
+    result = TestClient(main.app).get("/metrics")
+    assert result.status_code == 200
+    assert "total_requests" in result.json()
+    assert "requests" in result.json()
+
+
 def test_register_login_and_current_user(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setattr(main, "USERS_FILE", tmp_path / "users.json")
     client = TestClient(main.app)
