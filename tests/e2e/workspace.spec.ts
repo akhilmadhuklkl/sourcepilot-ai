@@ -52,3 +52,12 @@ test("renders the workspace on a mobile viewport", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Evaluation cockpit" })).toBeVisible();
 });
 
+test("shows a document delete action", async ({ page }) => {
+  await page.route("**/documents", async (route) => {
+    if (route.request().method() === "GET") await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ documents: [{ id: "doc-1", filename: "policy.pdf", page_count: 2, chunk_count: 3, status: "indexed" }] }) });
+    else await route.continue();
+  });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Delete policy.pdf" })).toBeVisible();
+});
+
