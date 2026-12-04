@@ -37,6 +37,31 @@ def test_delete_document_returns_not_found_safely(monkeypatch, tmp_path: Path) -
     assert result.status_code == 404
 
 
+def test_delete_document_removes_json_record_and_files(monkeypatch, tmp_path: Path) -> None:
+    class FakeStore:
+        def delete_document(self, document_id: str) -> None:
+            return None
+
+    document_id = "document-to-delete"
+    documents_file = tmp_path / "documents.json"
+    upload_dir = tmp_path / "uploads"
+    index_dir = tmp_path / "index"
+    upload_dir.mkdir()
+    index_dir.mkdir()
+    (upload_dir / f"{document_id}.pdf").write_bytes(b"pdf")
+    (index_dir / f"{document_id}.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(main, "get_vector_store", lambda: FakeStore())
+    monkeypatch.setattr(main, "DOCUMENTS_FILE", documents_file)
+    monkeypatch.setattr(main, "UPLOAD_DIR", upload_dir)
+    monkeypatch.setattr(main, "INDEX_DIR", index_dir)
+    main.write_documents([{"id": document_id, "workspace_id": "local-workspace", "filename": "delete.pdf"}])
+    result = TestClient(main.app).delete(f"/documents/{document_id}")
+    assert result.status_code == 200
+    assert not (upload_dir / f"{document_id}.pdf").exists()
+    assert not (index_dir / f"{document_id}.json").exists()
+    assert main.read_documents() == []
+
+
 def test_register_login_and_current_user(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setattr(main, "USERS_FILE", tmp_path / "users.json")
     client = TestClient(main.app)
