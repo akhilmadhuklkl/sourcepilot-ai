@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, useRef, useState } from "react";
+import { ChangeEvent, DragEvent, useRef, useState } from "react";
 import { CheckCircle2, FileUp, Loader2, Plus, TriangleAlert } from "lucide-react";
 import { getAuthHeaders } from "../lib/auth-client";
 
@@ -10,9 +10,9 @@ export function UploadDropzone({ onUploaded }: { onUploaded?: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<"idle" | "uploading" | "success" | "error">("idle");
   const [message, setMessage] = useState("PDF up to 50 MB");
+  const [dragging, setDragging] = useState(false);
 
-  async function upload(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+  async function uploadFile(file?: File) {
     if (!file) return;
     if (file.type !== "application/pdf") {
       setState("error");
@@ -41,14 +41,24 @@ export function UploadDropzone({ onUploaded }: { onUploaded?: () => void }) {
       setState("error");
       setMessage(error instanceof Error ? error.message : "Upload failed. Check that the API is running.");
     }
+  }
+
+  function upload(event: ChangeEvent<HTMLInputElement>) {
+    void uploadFile(event.target.files?.[0]);
     event.target.value = "";
   }
 
+  function handleDrop(event: DragEvent<HTMLButtonElement>) {
+    event.preventDefault();
+    setDragging(false);
+    void uploadFile(event.dataTransfer.files?.[0]);
+  }
+
   return (
-    <button className={`upload-card upload-${state}`} onClick={() => inputRef.current?.click()} type="button">
+    <button className={`upload-card upload-${state}${dragging ? " upload-dragging" : ""}`} onClick={() => inputRef.current?.click()} onDragEnter={(event) => { event.preventDefault(); setDragging(true); }} onDragOver={(event) => event.preventDefault()} onDragLeave={() => setDragging(false)} onDrop={handleDrop} type="button">
       <input ref={inputRef} type="file" accept="application/pdf" onChange={upload} hidden />
       {state === "uploading" ? <Loader2 className="spin" size={25} /> : state === "success" ? <CheckCircle2 size={25} /> : state === "error" ? <TriangleAlert size={25} /> : <><Plus size={25} /><FileUp size={0} /></>}
-      <strong>{state === "uploading" ? "Processing PDF" : state === "success" ? "Document ready" : state === "error" ? "Upload failed — try again" : "Add a document"}</strong>
+      <strong>{state === "uploading" ? "Processing PDF" : state === "success" ? "Document ready" : state === "error" ? "Upload failed — try again" : dragging ? "Drop PDF here" : "Add a document"}</strong>
       <span>{message}</span>
     </button>
   );
