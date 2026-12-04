@@ -48,7 +48,7 @@ Evidence:
         answer = response.text or REFUSAL
         mode = "llm"
     except Exception as error:  # noqa: BLE001 - provider SDK errors vary by transport and status.
-        logger.warning("gemini_answer_failed error_type=%s", type(error).__name__)
+        logger.warning("gemini_answer_failed error_type=%s code=%s message=%s", type(error).__name__, getattr(error, "code", None), str(error)[:200])
         # Keep the document workflow usable when Gemini is temporarily
         # unavailable; never invent an answer outside retrieved evidence.
         answer = f"The most relevant evidence says: {strong_evidence[0].get('text', '')}"
