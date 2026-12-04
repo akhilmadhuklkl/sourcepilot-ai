@@ -23,8 +23,10 @@ export function DocumentRoom() {
 
   async function remove(documentId: string) {
     if (!window.confirm("Delete this document and its indexed evidence?")) return;
-    const response = await fetch(`${API_URL}/documents/${documentId}`, { method: "DELETE", headers: getAuthHeaders() });
-    if (response.ok) { setMessage("Document deleted."); void load(); } else { setMessage("Could not delete this document."); }
+    try {
+      const response = await fetch(`${API_URL}/documents/${documentId}`, { method: "DELETE", headers: getAuthHeaders() });
+      if (response.ok) { setMessage("Document deleted."); void load(); } else { setMessage("Could not delete this document."); }
+    } catch { setMessage("Backend unavailable. Start the API and try again."); }
   }
 
   return <section className="document-grid" id="documents">{message && <p className="document-message" role="status">{message}</p>}{documents.map((doc, index) => <article className="document-card" key={doc.id}><div className={`file-icon ${["blue", "violet", "amber"][index % 3]}`}><FileText size={22} /></div><h3>{doc.filename}</h3><p>{doc.page_count} pages · {doc.chunk_count} chunks</p><div className="card-footer"><span className={`ready-dot ${doc.status !== "indexed" ? "pending-dot" : ""}`} /> {doc.status === "indexed" ? "Indexed" : "Ready"} <span className="open-link">Open <ArrowUpRight size={13} /></span><button className="delete-link" type="button" aria-label={`Delete ${doc.filename}`} onClick={() => void remove(doc.id)}><Trash2 size={13} /></button></div></article>)}<UploadDropzone onUploaded={() => void load()} /></section>;
