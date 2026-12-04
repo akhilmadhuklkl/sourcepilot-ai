@@ -62,6 +62,19 @@ def test_delete_document_removes_json_record_and_files(monkeypatch, tmp_path: Pa
     assert main.read_documents() == []
 
 
+def test_delete_document_respects_workspace_isolation(monkeypatch, tmp_path: Path) -> None:
+    class FakeStore:
+        def delete_document(self, document_id: str) -> None:
+            return None
+
+    monkeypatch.setattr(main, "get_vector_store", lambda: FakeStore())
+    monkeypatch.setattr(main, "DOCUMENTS_FILE", tmp_path / "documents.json")
+    main.write_documents([{"id": "private-doc", "workspace_id": "workspace-a", "filename": "private.pdf"}])
+    result = TestClient(main.app).delete("/documents/private-doc", headers={"X-Workspace-ID": "workspace-b"})
+    assert result.status_code == 404
+    assert main.read_documents()[0]["id"] == "private-doc"
+
+
 def test_register_login_and_current_user(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setattr(main, "USERS_FILE", tmp_path / "users.json")
     client = TestClient(main.app)

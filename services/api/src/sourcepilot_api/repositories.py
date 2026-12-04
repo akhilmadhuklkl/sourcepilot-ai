@@ -28,6 +28,9 @@ class DocumentRepository:
     def list_for_workspace(self, workspace_id: str) -> list[Document]:
         return list(self.session.scalars(select(Document).where(Document.workspace_id == workspace_id).order_by(Document.created_at.desc())))
 
+    def exists(self, document_id: str, workspace_id: str) -> bool:
+        return self.session.scalar(select(Document.id).where(Document.id == document_id, Document.workspace_id == workspace_id)) is not None
+
     def create(self, workspace_id: str, filename: str, page_count: int, chunk_count: int, status: str = "ready", document_id: str | None = None) -> Document:
         document = Document(id=document_id or str(uuid4()), workspace_id=workspace_id, filename=filename, page_count=page_count, chunk_count=chunk_count, status=status)
         self.session.add(document)

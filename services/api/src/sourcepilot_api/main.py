@@ -301,6 +301,14 @@ def document_file(document_id: str, user: dict = Depends(require_user)) -> FileR
 @app.delete("/documents/{document_id}")
 def delete_document(document_id: str, x_workspace_id: str | None = Header(default=None), user: dict = Depends(require_user)) -> dict:  # noqa: B008
     workspace_id = workspace_from_header(x_workspace_id)
+    documents = read_documents()
+    if not database_enabled() and not any(doc.get("id") == document_id and doc.get("workspace_id", DEFAULT_WORKSPACE) == workspace_id for doc in documents):
+        raise HTTPException(status_code=404, detail="Document not found.")
+    if database_enabled():
+        create_tables()
+        with SessionLocal() as session:
+            if not DocumentRepository(session).exists(document_id, workspace_id):
+                raise HTTPException(status_code=404, detail="Document not found.")
     try:
         get_vector_store().delete_document(document_id)
     except Exception as error:
@@ -313,8 +321,7 @@ def delete_document(document_id: str, x_workspace_id: str | None = Header(defaul
         with SessionLocal() as session:
             deleted = DocumentRepository(session).delete(document_id, workspace_id)
     else:
-        documents = read_documents()
-        deleted = any(doc.get("id") == document_id and doc.get("workspace_id", DEFAULT_WORKSPACE) == workspace_id for doc in documents)
+        deleted = True
         write_documents([doc for doc in documents if doc.get("id") != document_id])
     if not deleted:
         raise HTTPException(status_code=404, detail="Document not found.")
