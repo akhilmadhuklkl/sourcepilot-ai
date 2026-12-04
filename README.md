@@ -80,6 +80,7 @@ Stop both services with:
 - [Database](docs/database.md)
 - [API reference](docs/api.md)
 - [Workspace isolation](docs/workspace-isolation.md)
+- [Demo runbook](docs/demo-runbook.md)
 
 ## Repository layout
 
