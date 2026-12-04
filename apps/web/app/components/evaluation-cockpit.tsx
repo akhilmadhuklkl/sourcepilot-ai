@@ -8,6 +8,7 @@ type Metrics = { cases: number; hit: number; relevance: number; citations: numbe
 
 export function EvaluationCockpit() {
   const [metrics, setMetrics] = useState<Metrics>({ cases: 0, hit: 0, relevance: 0, citations: 0 });
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     const recordAnswer = (event: Event) => {
@@ -31,10 +32,10 @@ export function EvaluationCockpit() {
         const relevant = messages.filter((message: Record<string, unknown>) => message.grounded === true && message.answer && !String(message.answer).startsWith("I don't know"));
         setMetrics({ cases: messages.length, hit: grounded.length / messages.length, relevance: relevant.length / messages.length, citations: cited.length / messages.length });
       })
-      .catch(() => undefined);
+      .catch(() => setLoadError(true));
     return () => window.removeEventListener("sourcepilot:answer", recordAnswer);
   }, []);
 
   const percent = (value: number) => metrics.cases ? `${Math.round(value * 100)}%` : "—";
-  return <div className="metric-row"><div><strong>{percent(metrics.hit)}</strong><span>Hit rate@3</span></div><div><strong>{percent(metrics.relevance)}</strong><span>Answer relevance</span></div><div><strong>{percent(metrics.citations)}</strong><span>Citation coverage</span></div></div>;
+  return <div className="evaluation-summary"><div className="metric-row"><div><strong>{percent(metrics.hit)}</strong><span>Hit rate@3</span></div><div><strong>{percent(metrics.relevance)}</strong><span>Answer relevance</span></div><div><strong>{percent(metrics.citations)}</strong><span>Citation coverage</span></div></div><p className="evaluation-note" role="status">{loadError ? "Historical metrics unavailable while the backend is offline." : metrics.cases ? `Based on ${metrics.cases} answered question${metrics.cases === 1 ? "" : "s"}.` : "Answer questions to build your evaluation baseline."}</p></div>;
 }
