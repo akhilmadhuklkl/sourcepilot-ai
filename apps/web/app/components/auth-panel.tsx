@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { LogIn, LogOut, UserPlus } from "lucide-react";
-import { AUTH_TOKEN_KEY } from "../lib/auth-client";
+import { AUTH_TOKEN_KEY, supabaseAuth } from "../lib/auth-client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001";
 
@@ -19,11 +19,24 @@ export function AuthPanel() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     setMessage("Connecting…");
-    const response = await fetch(`${API_URL}/auth/${registering ? "register" : "login"}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
-    const data = await response.json();
-    if (!response.ok) { setMessage(data.detail ?? "Authentication failed"); return; }
-    localStorage.setItem(AUTH_TOKEN_KEY, data.access_token);
-    setToken(data.access_token);
+    let accessToken: string | undefined;
+    try {
+      const supabaseData = await supabaseAuth(registering ? "signUp" : "signIn", email, password);
+      if (supabaseData) {
+        if (!supabaseData.access_token) { setMessage("Check your email to confirm the account."); return; }
+        accessToken = supabaseData.access_token;
+      } else {
+        const response = await fetch(`${API_URL}/auth/${registering ? "register" : "login"}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+        const data = await response.json();
+        if (!response.ok) { setMessage(data.detail ?? "Authentication failed"); return; }
+        accessToken = data.access_token;
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Authentication failed");
+      return;
+    }
+    localStorage.setItem(AUTH_TOKEN_KEY, accessToken!);
+    setToken(accessToken!);
     window.dispatchEvent(new Event("sourcepilot-auth"));
     setMessage("Signed in");
   }

@@ -15,6 +15,7 @@ from sourcepilot_api.answering import generate_answer
 from sourcepilot_api.auth import (
     create_access_token,
     decode_access_token,
+    decode_supabase_access_token,
     hash_password,
     verify_password,
 )
@@ -131,7 +132,13 @@ def current_user(authorization: str | None = Header(default=None)) -> dict:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Bearer token required.")
     try:
-        return decode_access_token(authorization.removeprefix("Bearer ").strip())
+        token = authorization.removeprefix("Bearer ").strip()
+        if os.getenv("SUPABASE_URL"):
+            try:
+                return decode_supabase_access_token(token)
+            except Exception as supabase_error:
+                logger.debug("supabase_token_verification_failed", exc_info=supabase_error)
+        return decode_access_token(token)
     except Exception as error:
         raise HTTPException(status_code=401, detail="Invalid or expired token.") from error
 

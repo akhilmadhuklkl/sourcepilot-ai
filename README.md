@@ -118,3 +118,27 @@ The web app runs on `http://localhost:3000`, the API on `http://localhost:8001`,
 ## Status
 
 Core upload, indexing, retrieval, grounded answering, citations, evaluation metrics, and local development flows are working. Deployment remains separate.
+## Demo walkthrough
+
+SourcePilot is an evidence-first document research workspace. A typical demo takes less than two minutes:
+
+1. Run `.scriptsstart-local.ps1` from PowerShell.
+2. Open `http://localhost:3000`.
+3. Upload a PDF from the Document room.
+4. Ask a question answered by the PDF and inspect the filename/page citation.
+5. Ask an unrelated question and verify that the assistant refuses to guess.
+6. Open Evaluation to review retrieval and answer-quality signals.
+
+### What to show in a portfolio demo
+
+- The document room showing indexed page and chunk metadata.
+- A grounded answer with a clickable source citation.
+- The refusal response when evidence is missing.
+- The evaluation cockpit and service-status indicators.
+
+The repository intentionally keeps secrets out of source control. Configure the local Gemini key in `services/api/.env` and use a production secret manager for deployment.
+
+## Authentication
+
+The app currently includes a local JWT authentication flow for development and automated verification. Production Supabase Auth can be enabled by supplying the Supabase project URL and publishable key, then connecting the frontend session token to the API's JWT verifier. Do not place a Supabase service-role key in the browser.
+

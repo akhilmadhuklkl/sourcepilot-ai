@@ -5,6 +5,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 
 import jwt
+from jwt import PyJWKClient
 
 JWT_SECRET = os.getenv("JWT_SECRET", "local-development-secret-change-me")
 JWT_ALGORITHM = "HS256"
@@ -29,3 +30,13 @@ def create_access_token(user_id: str, email: str) -> str:
 
 def decode_access_token(token: str) -> dict:
     return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+
+
+def decode_supabase_access_token(token: str) -> dict:
+    project_url = os.getenv("SUPABASE_URL", "").rstrip("/")
+    if not project_url:
+        raise ValueError("SUPABASE_URL is not configured")
+    issuer = f"{project_url}/auth/v1"
+    jwks = PyJWKClient(f"{issuer}/.well-known/jwks.json")
+    signing_key = jwks.get_signing_key_from_jwt(token).key
+    return jwt.decode(token, signing_key, algorithms=["RS256", "ES256"], audience="authenticated", issuer=issuer)
