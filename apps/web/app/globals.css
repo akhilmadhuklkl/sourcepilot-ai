@@ -27,3 +27,4 @@
 .question-input button:disabled { opacity:.65; cursor:wait; }.search-hint { color:#8b9ab3; font-size:9px; margin:7px 2px 0; }.search-status { margin-top:5px; }
 .upload-dragging { border-color:var(--blue); background:#eef3ff; transform:translateY(-1px); }
 .open-link { border:0; background:transparent; cursor:pointer; font:inherit; padding:0; }.document-viewer { grid-column:1 / -1; }
+.delete-link:disabled { opacity:.45; cursor:wait; }
