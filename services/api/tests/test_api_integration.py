@@ -18,6 +18,14 @@ def test_metrics_endpoint_returns_request_counters() -> None:
     assert "requests" in result.json()
 
 
+def test_system_status_contract(monkeypatch) -> None:
+    monkeypatch.setattr(main, "system_status", lambda: {"ok": True, "checks": {"gemini": {"ok": True}, "qdrant": {"ok": True}, "pdf_extraction": {"ok": True}}})
+    result = TestClient(main.app).get("/system/status")
+    assert result.status_code == 200
+    assert result.json()["ok"] is True
+    assert set(result.json()["checks"]) == {"gemini", "qdrant", "pdf_extraction"}
+
+
 def test_register_login_and_current_user(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setattr(main, "USERS_FILE", tmp_path / "users.json")
     client = TestClient(main.app)
