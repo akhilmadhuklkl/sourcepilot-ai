@@ -13,5 +13,7 @@ $env:PYTHONPATH = "src"
 
 Set-Location $root
 corepack pnpm test:e2e
+if ($LASTEXITCODE -ne 0) { throw "Playwright E2E verification failed with exit code $LASTEXITCODE" }
 powershell -ExecutionPolicy Bypass -File "$root\scripts\smoke-test.ps1"
+if ($LASTEXITCODE -ne 0) { throw "Smoke verification failed with exit code $LASTEXITCODE" }
 Write-Host "Full verification passed." -ForegroundColor Green
