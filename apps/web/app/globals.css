@@ -28,3 +28,4 @@
 .upload-dragging { border-color:var(--blue); background:#eef3ff; transform:translateY(-1px); }
 .open-link { border:0; background:transparent; cursor:pointer; font:inherit; padding:0; }.document-viewer { grid-column:1 / -1; }
 .delete-link:disabled { opacity:.45; cursor:wait; }
+.answer-meta { display:flex; align-items:center; justify-content:space-between; gap:10px; }.copy-answer { border:0; background:transparent; color:var(--blue); cursor:pointer; display:flex; align-items:center; gap:4px; font-size:10px; font-weight:700; padding:0; }
