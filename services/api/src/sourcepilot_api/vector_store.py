@@ -35,5 +35,6 @@ class VectorStore:
     def search(self, question: str, limit: int = 5) -> list[dict]:
         self.ensure_collection()
         response = httpx.post(f"{self.base_url}/collections/{self.collection_name}/points/query", json={"query": self.embeddings.embed(question), "limit": limit, "with_payload": True}, timeout=30)
-        response.raise_for_status()
+        if response.status_code >= 400:
+            raise RuntimeError(f"Qdrant query failed ({response.status_code}): {response.text[:500]}")
         return [{"score": hit.get("score", 0), **(hit.get("payload") or {})} for hit in response.json().get("result", {}).get("points", [])]
