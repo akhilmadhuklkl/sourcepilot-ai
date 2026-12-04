@@ -49,6 +49,12 @@ On Windows, with both local services running, verify the stack with:
 .\scripts\smoke-test.ps1
 ```
 
+Run the starter benchmark against the live API with:
+
+```powershell
+.\scripts\run-benchmark.ps1
+```
+
 To start both local services from one PowerShell command:
 
 ```powershell
